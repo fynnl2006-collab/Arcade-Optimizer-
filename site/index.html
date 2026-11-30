@@ -50,14 +50,44 @@ nav .wrap{display:flex;align-items:center;gap:18px;min-height:62px}
 .notes li.u{font-weight:600}
 /* hero */
 .hero{background:var(--g1);color:var(--chalk);padding:clamp(28px,4vw,56px) 0 clamp(36px,5vw,64px)}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:start}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-areas:"stat pitch" "sug pitch" "ctl pitch";grid-template-rows:auto auto 1fr;gap:20px clamp(24px,4vw,56px);align-items:start}
+.h-stat{grid-area:stat}.h-sug{grid-area:sug}.h-pitch{grid-area:pitch}.h-ctl{grid-area:ctl}
 .kicker{color:#b9d6c6;font-size:15px;margin-bottom:8px}
-.ladder{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:20px 0}
-.st{border-radius:10px;padding:7px 4px;text-align:center;background:#ffffff10;border:1px solid #ffffff1c;font-size:12px;color:#bcd5c8}
+/* Status: Stufe, Leben, laufende Aufstellungen */
+.stat{background:#ffffff0d;border:1px solid #ffffff1f;border-radius:16px;padding:16px;display:grid;gap:12px}
+.stat h1{font-size:clamp(34px,4.4vw,46px)}
+.stat h1 small{display:block;font:600 17px/1.3 Inter,sans-serif;color:#dbe9e1;letter-spacing:0;margin-top:6px}
+.stat .lbl{margin:0}
+.ladder{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.st{position:relative;border-radius:10px;padding:7px 2px 6px;text-align:center;background:#ffffff10;border:1px solid #ffffff1c;font:500 12px Inter,sans-serif;color:#bcd5c8;cursor:pointer;min-height:62px}
 .st b{display:block;font:700 22px "Barlow Condensed",sans-serif;color:#fff}
-.st.done{opacity:.5}
-.st.cur{background:var(--lime);border-color:var(--lime);color:var(--g1)}
-.st.cur b{color:var(--g1)}
+.st .tag{display:block;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.st.done{background:#ffffff08;color:#9fb8ab}
+.st.done b{color:#cfe2d7}
+.st.done::after{content:"✓";position:absolute;top:2px;right:5px;font:700 12px Inter,sans-serif;color:var(--lime)}
+.st.now{background:var(--lime);border-color:var(--lime);color:var(--g1)}
+.st.now b{color:var(--g1)}
+.st.lock{opacity:.55}
+.st[aria-pressed=true]{box-shadow:0 0 0 2px var(--g1),0 0 0 4px #fff}
+.st:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.hint{font-size:12px;color:#b9d6c6;margin-top:-4px}
+.lifes{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;font-size:15px}
+.dots{display:inline-flex;gap:6px}
+.dots i{width:18px;height:18px;border-radius:50%;display:inline-block;box-sizing:border-box}
+.dots .free{background:var(--lime)}
+.dots .set{border:2px solid var(--lime)}
+.dots .run{border:2px solid var(--lime);background:linear-gradient(90deg,var(--lime) 50%,transparent 50%)}
+.dots .lost{background:#ffffff26}
+.st-run{font-size:15px;color:#dbe9e1}
+.st-run a,.linkbtn{color:var(--lime);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.linkbtn{background:none;border:0;padding:0;cursor:pointer;font:inherit}
+.st-note{font-size:14px;line-height:1.45;background:#0000002e;border-radius:10px;padding:9px 11px;color:#eef6f0}
+.h-sug h2{font-size:clamp(22px,2.4vw,28px);margin:0;color:#fff}
+.h-sug .sub{font-size:14px;color:#b9d6c6;margin-top:4px}
+.h-sug .sub:empty{display:none}
+.stale{color:#ffb4a8;font-weight:600}
+.ptitle{font:700 19px "Barlow Condensed",sans-serif;color:#fff}
+.links a[aria-current=true]{background:#ffffff1f;color:#fff}
 .score{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;align-items:center;margin:8px 0 22px}
 .ring{--p:0;width:150px;aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--lime) calc(var(--p)*1turn),#ffffff1f 0);display:grid;place-items:center}
 .ring div{width:78%;aspect-ratio:1;border-radius:50%;background:var(--g1);display:grid;place-content:center;text-align:center}
@@ -89,7 +119,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--lime);margin:0}
 .cd .pos{background:#0b3d2ce0;color:#eef6f0;border-radius:5px;padding:1px 6px}
 .cd .ed{font:600 10px Inter,sans-serif;text-transform:uppercase;letter-spacing:.08em;text-align:center;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cd .mono{margin:auto;width:52%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:800 clamp(22px,2.4vw,28px) "Barlow Condensed",sans-serif;background:#ffffff66;box-shadow:inset 0 0 0 2px #ffffff99}
-.cd .nm{font:700 17px/1 "Barlow Condensed",sans-serif;text-align:center;min-height:2em;display:grid;place-items:center;overflow-wrap:anywhere}
+.cd .nm{font:700 17px/1.05 "Barlow Condensed",sans-serif;text-align:center;min-height:2.1em;max-height:2.1em;display:grid;place-items:center;overflow:hidden;overflow-wrap:anywhere}
 .cd .bt{display:flex;justify-content:space-between;align-items:baseline;margin-top:4px;font-size:12px}
 .cd .bt b{font:800 24px "Barlow Condensed",sans-serif}
 .cap{position:absolute;top:32px;right:8px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--lime);color:var(--g1);font:800 15px "Barlow Condensed",sans-serif;box-shadow:0 2px 6px #0005,inset 0 0 0 2px #0b3d2c;z-index:2}
@@ -228,9 +258,9 @@ footer{background:var(--g1);color:#b9d6c6;font-size:14px;padding:32px 0}
 #login-msg:empty{display:none}
 #mgr-n{max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:600px){#mgr-n{max-width:5.5em}}
-@media(max-width:1000px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.cards5{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:1000px){.hero .wrap{grid-template-columns:minmax(0,1fr);grid-template-areas:"stat" "sug" "pitch" "ctl";grid-template-rows:auto}.cards5{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}.strip{grid-template-columns:repeat(3,minmax(0,1fr))}nav .wrap{flex-wrap:wrap;gap:8px 12px}.links{order:3;flex-basis:100%;margin:0 -8px;padding-bottom:6px}.brand{flex:1}.det li{grid-template-columns:42px minmax(0,1fr) auto;gap:6px 10px;padding:12px}.det .sw2{width:42px;height:58px;font-size:17px;grid-row:auto}.det li{grid-template-areas:"sw main num" "why why why" "lnk lnk lnk"}.det .lnk{text-align:left;min-height:32px;display:flex;align-items:center}}
-@media(max-width:600px){.score{grid-template-columns:112px minmax(0,1fr)}.ring{width:112px}.ring .d{font-size:30px}.ring small{display:none}.cd{width:clamp(104px,30vw,126px)}.cd .nm{font-size:15px}.cd .bt b{font-size:20px}.line{gap:8px}.days{height:200px;gap:4px}.daycol .v{font-size:15px}.daycol .l{font-size:11px}.alt li{grid-template-columns:minmax(0,1fr)}.st{font-size:10px;padding:5px 2px}.st b{font-size:18px}.chip{font-size:17px}}
+@media(max-width:600px){.score{grid-template-columns:112px minmax(0,1fr)}.ring{width:112px}.ring .d{font-size:30px}.ring small{display:none}.cd{width:clamp(104px,30vw,126px)}.cd .nm{font-size:14px}.cd.sm .nm{font-size:13px}.cd .bt b{font-size:20px}.line{gap:8px}.days{height:200px;gap:4px}.daycol .v{font-size:15px}.daycol .l{font-size:11px}.alt li{grid-template-columns:minmax(0,1fr)}.st{font-size:10px;padding:6px 1px 5px;min-height:56px}.st b{font-size:18px}.st .tag{font-size:8px}.chip{font-size:17px}}
 /* Sportart-Schalter */
 .seg{display:inline-flex;border:1px solid #ffffff33;border-radius:10px;padding:3px;gap:2px;flex:none}
 .seg button{min-height:38px;padding:0 11px;border:0;border-radius:7px;background:transparent;color:#cfe2d7;font:700 17px "Barlow Condensed",sans-serif;letter-spacing:.02em;cursor:pointer}
@@ -238,9 +268,10 @@ footer{background:var(--g1);color:#b9d6c6;font-size:14px;padding:32px 0}
 .seg button:focus-visible{outline:3px solid var(--lime);outline-offset:1px}
 /* NBA: Navy und Orange, Parkett statt Rasen */
 body.nba{--g1:#14213d;--g2:#1b2b4f;--g3:#24375f;--lime:#ffa24c;--acc:light-dark(#b4500a,#ffa24c);--bg:light-dark(#f6f7fa,#0b1020);--paper:light-dark(#ffffff,#121a2e);--ink:light-dark(#121a2b,#e8edf7);--mute:light-dark(#5d6677,#9aa6bd);--line:light-dark(#dfe3ec,#232f49);--track:light-dark(#e3e7ef,#1e2942)}
-body.nba .kicker,body.nba .ring small,body.nba .lbl,body.nba .ticks,body.nba .prband .lead,body.nba .lbl2,body.nba .prhead p,body.nba .prsub,body.nba .prr,body.nba .prgap,body.nba footer,body.nba .st{color:#c3cbe0}
-body.nba .links a,body.nba .facts,body.nba .prs-h p,body.nba .prband .empty,body.nba .tag-row,body.nba .seg button{color:#dde3f0}
+body.nba .kicker,body.nba .ring small,body.nba .lbl,body.nba .hint,body.nba .h-sug .sub,body.nba .ticks,body.nba .prband .lead,body.nba .lbl2,body.nba .prhead p,body.nba .prsub,body.nba .prr,body.nba .prgap,body.nba footer,body.nba .st{color:#c3cbe0}
+body.nba .links a,body.nba .facts,body.nba .st-run,body.nba .stat h1 small,body.nba .prs-h p,body.nba .prband .empty,body.nba .tag-row,body.nba .seg button{color:#dde3f0}
 body.nba .seg button[aria-pressed=true]{color:var(--g1)}
+body.nba .st.now,body.nba .st.now b{color:var(--g1)}
 body.nba .cd .pos{background:#14213de0}
 .pitch .court{display:none}
 body.nba .pitch{background:repeating-linear-gradient(90deg,#9b6335 0 34px,#935d32 34px 68px)}
@@ -285,23 +316,28 @@ body.nba .nbaonly{display:block}
 
 <header class="hero" id="top">
   <div class="wrap">
-    <div>
+    <div class="h-stat">
       <p class="kicker" id="kicker"></p>
-      <h1 id="headline"></h1>
-      <div class="ladder" id="ladder"></div>
-      <div class="score"><div class="ring" id="ring"><div><span class="d" id="ringv"></span><small id="ringl"></small></div></div><div class="facts" id="facts"></div></div>
-      <div class="panel">
-        <div><span class="lbl" id="t-target"></span><div class="chips" id="targets"></div></div>
-        <div><span class="lbl" id="t-until"></span><div class="range2"><div class="rtrack"><div class="rfill" id="rfill"></div></div><input type="range" id="dfrom" min="0" max="0" step="1" value="0"><input type="range" id="dto" min="0" max="0" step="1" value="0"></div><div class="ticks" id="ticks"></div><div class="row2"><b id="dayl"></b><span class="lives" id="lives"></span></div></div>
-        <label class="sw" for="dbt"><input type="checkbox" id="dbt"><span id="t-dbt"></span></label>
-      </div>
+      <div class="stat" id="stat"></div>
     </div>
-    <div>
+    <div class="h-sug">
+      <h2 id="headline"></h2>
+      <p class="sub" id="subhead"></p>
+      <div class="score"><div class="ring" id="ring"><div><span class="d" id="ringv"></span><small id="ringl"></small></div></div><div class="facts" id="facts"></div></div>
+    </div>
+    <div class="h-pitch">
       <div class="pitch" id="aufstellung">
         <svg class="court" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true"><g fill="#14213d40"><rect x="33" y="4" width="34" height="30"/><rect x="33" y="106" width="34" height="30"/></g><g fill="none" stroke="#ffffff8c" stroke-width=".6" vector-effect="non-scaling-stroke"><rect x="4" y="4" width="92" height="132" rx="1"/><line x1="4" y1="70" x2="96" y2="70"/><circle cx="50" cy="70" r="10"/><rect x="33" y="4" width="34" height="30"/><rect x="33" y="106" width="34" height="30"/><circle cx="50" cy="34" r="10"/><circle cx="50" cy="106" r="10"/><path d="M9 4V18A41 41 0 0 0 91 18V4"/><path d="M9 136V122A41 41 0 0 1 91 122V136"/><circle cx="50" cy="10" r="2"/><circle cx="50" cy="130" r="2"/></g></svg>
         <svg class="field" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#ffffff55" stroke-width=".5" vector-effect="non-scaling-stroke"><rect x="4" y="4" width="92" height="132" rx="1"/><line x1="4" y1="70" x2="96" y2="70"/><circle cx="50" cy="70" r="11"/><rect x="25" y="4" width="50" height="20"/><rect x="25" y="116" width="50" height="20"/><rect x="38" y="4" width="24" height="7"/><rect x="38" y="129" width="24" height="7"/></g></svg>
         <div class="tag-row" id="pitchhead"></div>
         <div class="form" id="form"></div>
+      </div>
+    </div>
+    <div class="h-ctl">
+      <div class="panel">
+        <span class="ptitle" id="t-settings"></span>
+        <div><span class="lbl" id="t-until"></span><div class="range2"><div class="rtrack"><div class="rfill" id="rfill"></div></div><input type="range" id="dfrom" min="0" max="0" step="1" value="0"><input type="range" id="dto" min="0" max="0" step="1" value="0"></div><div class="ticks" id="ticks"></div><div class="row2"><b id="dayl"></b><span class="lives" id="lives"></span></div></div>
+        <label class="sw" for="dbt"><input type="checkbox" id="dbt"><span id="t-dbt"></span></label>
       </div>
     </div>
   </div>
@@ -314,6 +350,11 @@ body.nba .nbaonly{display:block}
     <p class="bad" id="login-msg" role="status"></p>
     <button class="fchip" type="button" id="login-back" hidden></button>
   </div></div></section>
+
+  <section class="band" id="laufend" style="background:var(--paper);border-bottom:1px solid var(--line)"><div class="wrap">
+    <h2 id="t-mine"></h2><p class="lead" id="mine-lead"></p>
+    <div class="grid2" id="mine"></div>
+  </div></section>
   <section class="band"><div class="wrap">
     <h2 id="t-detail"></h2><p class="lead" id="detail-lead"></p>
     <ul class="det" id="detail"></ul>
@@ -338,11 +379,6 @@ body.nba .nbaonly{display:block}
   <section class="band" id="zeit" style="background:var(--paper);border-block:1px solid var(--line)"><div class="wrap grid2">
     <div><h2 id="t-time"></h2><p class="lead" id="time-lead"></p><div class="days" id="days"></div><div class="legend" id="days-leg"></div></div>
     <div><h2 id="t-alts"></h2><p class="lead" id="alts-lead"></p><ul class="alt" id="alts"></ul></div>
-  </div></section>
-
-  <section class="band" id="laufend"><div class="wrap">
-    <h2 id="t-mine"></h2><p class="lead" id="mine-lead"></p>
-    <div class="grid2" id="mine"></div>
   </div></section>
 
   <section class="band nbaonly" id="radar" style="padding-top:0"><div class="wrap">
@@ -372,12 +408,12 @@ body.nba .nbaonly{display:block}
 <script>
 {
 const UI={
-de:{sport:"Sportart",sp_football:"Fußball",sp_nba:"NBA",no_sport:"Für „{n}“ gibt es noch keine {s}-Daten.",brand:"Set-Optimierer",login:"Dein Set-Optimierer",login_lead:"Gib deinen Sorare-Managernamen ein – so wie er in deinem Sorare-Profil steht. Freigeschaltete Manager werden etwa stündlich neu berechnet.",login_ph:"Managername",login_go:"Laden",login_unknown:"„{n}“ ist noch nicht freigeschaltet. Frag Fynn, ob er dich hinzufügt – danach dauert es bis zu einer Stunde.",login_err:"Die Daten konnten nicht geladen werden. Versuch es gleich noch einmal.",login_back:"Zurück",empty_unknown:"Einen Sorare-Manager „{n}“ gibt es nicht – prüf die Schreibweise.",empty_items:"Für „{n}“ gibt es gerade keine Vorschläge – keine Karten des aktuellen Sets oder keine passenden Spiele.",mgr:"Manager wechseln",pr:"Perfect Run",pr_lead:"Mehrere Stufen am Stück: Die Seite plant, welche Stufe in welchen Spielen dran ist und wie viele Leben du dafür einsetzt. Die nächste Stufe geht frühestens {g} nach dem letzten Anstoß. In der Gesamtchance sind zweite Versuche mit übrigen Leben und ein Neustart nach verlorenen Leben schon eingerechnet.",pr_g:"Ziel",pr_d:"Geschafft bis",pr_gl:"Stufe {s} · {t}",pr_head:"Chance, bis {d} Stufe {s} ({t} Punkte) zu schaffen",pr_start:"Start: Stufe {s}, freie Leben: {l}",pr_notes:"laufende Aufstellungen nicht eingerechnet, ohne fragliche Spieler",pr_direct:"Direkt ohne Rückschlag: {p}",pr_step:"Stufe {s} · {t} Punkte",pr_m1:"1 Aufstellung",pr_mn:"{m} Aufstellungen",pr_q:"Chance {p}",pr_gap:"Nächste Stufe frühestens ab {t}",pr_retry:"Falls verloren: neuer Versuch ab {t} mit {m}.",pr_reset:"Falls verloren: alle Leben weg – Neustart auf Stufe 1 (ist eingeplant).",pr_noretry:"Falls verloren: im Zeitraum kein weiterer Versuch mehr.",pr_none:"In diesem Zeitraum nicht machbar – wähle einen späteren Tag oder eine niedrigere Stufe.",pr_nodata:"Für den Perfect Run gibt es gerade keine Daten.",mu:"Top-Matchups",mu_lead:"Die Teams mit den besten Aussichten im gewählten Zeitraum – laut den Wettquoten bei Sorare. Erwartete Tore sind aus den Zu-null-Quoten geschätzt, die Form stammt aus den Set-Wettbewerben.",s_win:"Siegchance",s_cs:"Zu null",s_xg:"Erwartete Tore",vs:"gegen",home_s:"Heim",away_s:"Auswärts",m_cs:"Zu null",m_xg:"Erw. Tore",m_g3:"3+ Tore",m_form:"Form",m_gfa:"Tore : Gegentore (Schnitt)",m_cards:"Deine Karten",no_cards:"Keine Karte von dir in diesem Spiel.",wdl:"Sieg {w} · Remis {d} · Niederlage {l}",fW:"S",fD:"U",fL:"N",no_mu:"Keine Spiele im gewählten Zeitraum.",win_one:"nur {d}",nav:[["aufstellung","Aufstellung"],["weitere","Weitere"],["perfect","Perfect Run"],["zeit","Zeit & Alternativen"],["laufend","Laufend"],["matchups","Top-Matchups"],["spieler","Spieler"],["treffer","Trefferquote"]],kicker:"{m} · Set {set} · Fußball · Stand {t}",head_reset:"Neustart auf Stufe 1: {t} Punkte",head_cur:"Stufe {l}: {t} Punkte",ring:"Chance",f_exp:"Erwartet {v} Punkte",f_rng:"80 % der Fälle zwischen {a} und {b}",f_lock:"Sperre {t}",f_last:"letztes Spiel {t}",target:"Stufenziel",until:"Zeitraum der Spiele",lives:"Leben",pitch:"Beste Aufstellung",pitch_ok:"Kapitän: {c}",detail:"Die Aufstellung im Detail",detail_lead:"Genau diese Karten aus deiner Galerie. Erwartete Punkte inklusive Kartenbonus und Kapitän. Ein Tipp auf „In Sorare öffnen“ zeigt die Karte in Sorare.",open:"In Sorare öffnen",more:"Weitere Aufstellungen",more_lead:"Sie ergänzen die beste Aufstellung: Gesucht ist die Chance, dass mindestens eine das Ziel schafft.",together:"mit den vorigen zusammen: {p}",time:"Zeit gegen Chance",time_lead:"Wie ändert sich die Chance, wenn die Spiele länger laufen dürfen? Ab dem Starttag, je letztem Spieltag – tippe auf einen Tag.",best:"beste Aufstellung",anyn:"mindestens eine von {n}",alts:"Alternativen",alts_lead:"Was passiert, wenn du einen Spieler der besten Aufstellung tauschst?",equal:"gleichwertig",pp:"Pkt.",mine:"Laufende Aufstellungen",mine_lead:"Deine gestellten Aufstellungen auf der aktuellen Stufe, live gerechnet.",no_mine:"Keine laufenden Aufstellungen.",pts:"{a} Punkte, noch {b} nötig",locked:"gesperrt",open_l:"änderbar",players:"Spieler",players_lead:"Die stärksten Karten für den gewählten Zeitraum. Erwartete Punkte inklusive Bonus deiner besten Karte des Spielers, ohne Kapitän.",search:"Spieler suchen",all:"Alle",pos_G:"Torwart",pos_D:"Abwehr",pos_M:"Mittelfeld",pos_F:"Sturm",ps_G:"TW",ps_D:"ABW",ps_M:"MF",ps_F:"ST",ps_X:"EXT",exp:"erwartet",plays:"spielt",c100:"100+ Pkt.",hit:"Trefferquote",hit_lead:"Backtest 30.10.–24.11.2026 mit bekannter Startelf ({n} Fälle): beste Aufstellung im Schnitt {a} vorhergesagt, {b} geschafft. Mindestens eine von 3: {c} vorhergesagt, {d} geschafft. Vor Bekanntgabe der Startelf: {e} vorhergesagt, {f} geschafft.",hit_live:"Die echte Trefferquote startet mit den ab heute protokollierten Vorschlägen.",pred:"vorhergesagt",real:"geschafft",notes:"Meldungen",no_notes:"Keine Meldungen.",read:"Alle gelesen",foot:"Set-Optimierer · Daten: Sorare-API (Prognosen, Noten, Verletzungen) · Zeiten in deutscher Zeit · Chancen sind Simulationen, keine Garantie. Kein offizielles Sorare-Produkt.",early:"vor Startelf",late:"Startelf bekannt",none:"Für diese Auswahl gibt es keine Aufstellung.",dbt_note:"Fragliche Spieler zählen als fit – riskanter.",cap:"K",st_FINAL:"fertig",st_REVIEWING:"fertig",st_PENDING:"offen",st_DID_NOT_PLAY:"nicht gespielt",lu:"Aufstellung {n}"},
-en:{sport:"Sport",sp_football:"Football",sp_nba:"NBA",no_sport:"There is no {s} data for “{n}” yet.",brand:"Set Optimizer",login:"Your Set Optimizer",login_lead:"Enter your Sorare manager name – as shown in your Sorare profile. Activated managers are recalculated about every hour.",login_ph:"Manager name",login_go:"Load",login_unknown:"“{n}” is not activated yet. Ask Fynn to add you – after that it takes up to an hour.",login_err:"The data could not be loaded. Please try again in a moment.",login_back:"Back",empty_unknown:"There is no Sorare manager “{n}” – check the spelling.",empty_items:"No suggestions for “{n}” right now – no cards of the current set or no matching games.",mgr:"Switch manager",pr:"Perfect run",pr_lead:"Several steps in a row: the page plans which step is played in which games and how many lives you use. The next step opens at the earliest {g} after the last kickoff. The overall chance already includes second attempts with remaining lives and a restart after losing all lives.",pr_g:"Goal",pr_d:"Done by",pr_gl:"Step {s} · {t}",pr_head:"Chance to clear step {s} ({t} points) by {d}",pr_start:"Start: step {s}, free lives: {l}",pr_notes:"running lineups not included, without doubtful players",pr_direct:"Directly without setback: {p}",pr_step:"Step {s} · {t} points",pr_m1:"1 lineup",pr_mn:"{m} lineups",pr_q:"Chance {p}",pr_gap:"Next step from {t} at the earliest",pr_retry:"If lost: new attempt from {t} with {m}.",pr_reset:"If lost: all lives gone – restart at step 1 (already planned).",pr_noretry:"If lost: no further attempt within the time window.",pr_none:"Not possible in this time window – choose a later day or a lower step.",pr_nodata:"No perfect run data right now.",mu:"Top matchups",mu_lead:"Teams with the best prospects in the chosen time window – based on the betting odds at Sorare. Expected goals are estimated from clean sheet odds; form comes from the Set competitions.",s_win:"Win chance",s_cs:"Clean sheet",s_xg:"Expected goals",vs:"vs",home_s:"Home",away_s:"Away",m_cs:"Clean sheet",m_xg:"Exp. goals",m_g3:"3+ goals",m_form:"Form",m_gfa:"Goals : conceded (avg)",m_cards:"Your cards",no_cards:"None of your cards in this game.",wdl:"Win {w} · Draw {d} · Loss {l}",fW:"W",fD:"D",fL:"L",no_mu:"No games in the chosen time window.",win_one:"only {d}",nav:[["aufstellung","Lineup"],["weitere","More"],["perfect","Perfect run"],["zeit","Time & swaps"],["laufend","Running"],["matchups","Matchups"],["spieler","Players"],["treffer","Hit rate"]],kicker:"{m} · Set {set} · Football · As of {t}",head_reset:"Restart at step 1: {t} points",head_cur:"Step {l}: {t} points",ring:"Chance",f_exp:"Expected {v} points",f_rng:"80% of cases between {a} and {b}",f_lock:"Locks {t}",f_last:"last game {t}",target:"Step target",until:"Time window of the games",lives:"Lives",pitch:"Best lineup",pitch_ok:"Captain: {c}",detail:"The lineup in detail",detail_lead:"Exactly these cards from your gallery. Expected points include the card bonus and captain. Tap “Open in Sorare” to see the card in Sorare.",open:"Open in Sorare",more:"More lineups",more_lead:"They complement the best lineup: the goal is the chance that at least one hits the target.",together:"together with the ones before: {p}",time:"Time vs. chance",time_lead:"How does the chance change if the games may run longer? From the start day, by last game day – tap a day.",best:"best lineup",anyn:"at least one of {n}",alts:"Alternatives",alts_lead:"What happens if you swap a player of the best lineup?",equal:"on par",pp:"pts",mine:"Running lineups",mine_lead:"Your lineups on the current step, calculated live.",no_mine:"No running lineups.",pts:"{a} points, {b} still needed",locked:"locked",open_l:"editable",players:"Players",players_lead:"The strongest cards for the chosen time window. Expected points include the bonus of your best card of the player, without captain.",search:"Search players",all:"All",pos_G:"Goalkeeper",pos_D:"Defender",pos_M:"Midfielder",pos_F:"Forward",ps_G:"GK",ps_D:"DEF",ps_M:"MID",ps_F:"FWD",ps_X:"EXT",exp:"expected",plays:"plays",c100:"100+ pts",hit:"Hit rate",hit_lead:"Backtest 30 Oct–24 Nov 2026 with known lineups ({n} cases): best lineup predicted {a} on average, {b} hit. At least one of 3: {c} predicted, {d} hit. Before lineups are known: {e} predicted, {f} hit.",hit_live:"The live hit rate starts with the suggestions logged from today.",pred:"predicted",real:"hit",notes:"Alerts",no_notes:"No alerts.",read:"Mark all read",foot:"Set Optimizer · Data: Sorare API (projections, grades, injuries) · Times in German time · Chances are simulations, not guarantees. Not an official Sorare product.",early:"before lineups",late:"lineups known",none:"No lineup for this selection.",dbt_note:"Doubtful players count as fit – riskier.",cap:"C",st_FINAL:"final",st_REVIEWING:"final",st_PENDING:"pending",st_DID_NOT_PLAY:"did not play",lu:"Lineup {n}"}
+de:{sport:"Sportart",sp_football:"Fußball",sp_nba:"NBA",no_sport:"Für „{n}“ gibt es noch keine {s}-Daten.",stale:"· seit {h} Std. nicht aktualisiert",more_one:"Du setzt gerade nur 1 Leben ein – erhöhe oben „Leben einsetzen“, um weitere Aufstellungen zu sehen.",st_label:"Dein Stand",st_head:"Stufe {l} von {n}",st_goal:"Ziel: {t} Punkte",st_all:"Alle {n} Stufen geschafft!",st_now:"aktuell",st_hint:"Tippe auf eine Stufe, um Vorschläge für ihr Ziel zu sehen.",lv_free:"{n} frei",lv_set:"{n} gesetzt",lv_run:"{n} im Spiel",lv_lost:"{n} verloren",st_run:"{n} Aufstellungen gesetzt – Chance, dass mindestens eine es schafft: {p}.",st_run1:"1 Aufstellung gesetzt – Chance aufs Ziel: {p}.",st_show:"Ansehen",st_free:"Du kannst noch {n} Aufstellungen stellen – der beste Vorschlag steht gleich darunter.",st_free1:"Du kannst noch 1 Aufstellung stellen – der beste Vorschlag steht gleich darunter.",st_reset:"Alle Leben dieser Stufe sind gesetzt. Gewinnt keine Aufstellung, geht es auf Stufe 1 weiter – die Vorschläge unten sind für diesen Neustart (ab {t}).",sug_for:"Vorschlag für Stufe {l} · {t} Punkte",sug_reset:"Vorschlag für den Neustart · Stufe 1 · {t} Punkte",sug_other:"Du schaust dir eine andere Stufe an.",sug_back:"Zurück zu Stufe {l}",settings:"Einstellungen für die Vorschläge",lives_use:"Leben einsetzen",lu_open:"gesetzt · änderbar bis zum ersten Spiel ({t})",lu_live:"läuft",st_LIVE:"läuft",mine_any:"Chance, dass mindestens eine das Ziel schafft: {p}.",brand:"Set-Optimierer",login:"Dein Set-Optimierer",login_lead:"Gib deinen Sorare-Managernamen ein – so wie er in deinem Sorare-Profil steht. Freigeschaltete Manager werden etwa stündlich neu berechnet.",login_ph:"Managername",login_go:"Laden",login_unknown:"„{n}“ ist noch nicht freigeschaltet. Frag Fynn, ob er dich hinzufügt – danach dauert es bis zu einer Stunde.",login_err:"Die Daten konnten nicht geladen werden. Versuch es gleich noch einmal.",login_back:"Zurück",empty_unknown:"Einen Sorare-Manager „{n}“ gibt es nicht – prüf die Schreibweise.",empty_items:"Für „{n}“ gibt es gerade keine Vorschläge – keine Karten des aktuellen Sets oder keine passenden Spiele.",mgr:"Manager wechseln",pr:"Perfect Run",pr_lead:"Mehrere Stufen am Stück: Die Seite plant, welche Stufe in welchen Spielen dran ist und wie viele Leben du dafür einsetzt. Die nächste Stufe geht frühestens {g} nach dem letzten Anstoß. In der Gesamtchance sind zweite Versuche mit übrigen Leben und ein Neustart nach verlorenen Leben schon eingerechnet.",pr_g:"Ziel",pr_d:"Geschafft bis",pr_gl:"Stufe {s} · {t}",pr_head:"Chance, bis {d} Stufe {s} ({t} Punkte) zu schaffen",pr_start:"Start: Stufe {s}, freie Leben: {l}",pr_notes:"laufende Aufstellungen nicht eingerechnet, ohne fragliche Spieler",pr_direct:"Direkt ohne Rückschlag: {p}",pr_step:"Stufe {s} · {t} Punkte",pr_m1:"1 Aufstellung",pr_mn:"{m} Aufstellungen",pr_q:"Chance {p}",pr_gap:"Nächste Stufe frühestens ab {t}",pr_retry:"Falls verloren: neuer Versuch ab {t} mit {m}.",pr_reset:"Falls verloren: alle Leben weg – Neustart auf Stufe 1 (ist eingeplant).",pr_noretry:"Falls verloren: im Zeitraum kein weiterer Versuch mehr.",pr_none:"In diesem Zeitraum nicht machbar – wähle einen späteren Tag oder eine niedrigere Stufe.",pr_nodata:"Für den Perfect Run gibt es gerade keine Daten.",mu:"Top-Matchups",mu_lead:"Die Teams mit den besten Aussichten im gewählten Zeitraum – laut den Wettquoten bei Sorare. Erwartete Tore sind aus den Zu-null-Quoten geschätzt, die Form stammt aus den Set-Wettbewerben.",s_win:"Siegchance",s_cs:"Zu null",s_xg:"Erwartete Tore",vs:"gegen",home_s:"Heim",away_s:"Auswärts",m_cs:"Zu null",m_xg:"Erw. Tore",m_g3:"3+ Tore",m_form:"Form",m_gfa:"Tore : Gegentore (Schnitt)",m_cards:"Deine Karten",no_cards:"Keine Karte von dir in diesem Spiel.",wdl:"Sieg {w} · Remis {d} · Niederlage {l}",fW:"S",fD:"U",fL:"N",no_mu:"Keine Spiele im gewählten Zeitraum.",win_one:"nur {d}",nav:[["aufstellung","Aufstellung"],["laufend","Laufend"],["weitere","Weitere"],["perfect","Perfect Run"],["zeit","Zeit & Alternativen"],["matchups","Top-Matchups"],["spieler","Spieler"],["treffer","Trefferquote"]],kicker:"{m} · Set {set} · Fußball · Stand {t}",head_reset:"Neustart auf Stufe 1: {t} Punkte",head_cur:"Stufe {l}: {t} Punkte",ring:"Chance",f_exp:"Erwartet {v} Punkte",f_rng:"80 % der Fälle zwischen {a} und {b}",f_lock:"Sperre {t}",f_last:"letztes Spiel {t}",target:"Stufenziel",until:"Zeitraum der Spiele",lives:"Leben",pitch:"Beste Aufstellung",pitch_ok:"Kapitän: {c}",detail:"Die Aufstellung im Detail",detail_lead:"Genau diese Karten aus deiner Galerie. Erwartete Punkte inklusive Kartenbonus und Kapitän. Ein Tipp auf „In Sorare öffnen“ zeigt die Karte in Sorare.",open:"In Sorare öffnen",more:"Weitere Aufstellungen",more_lead:"Sie ergänzen die beste Aufstellung: Gesucht ist die Chance, dass mindestens eine das Ziel schafft.",together:"mit den vorigen zusammen: {p}",time:"Zeit gegen Chance",time_lead:"Wie ändert sich die Chance, wenn die Spiele länger laufen dürfen? Ab dem Starttag, je letztem Spieltag – tippe auf einen Tag.",best:"beste Aufstellung",anyn:"mindestens eine von {n}",alts:"Alternativen",alts_lead:"Was passiert, wenn du einen Spieler der besten Aufstellung tauschst?",equal:"gleichwertig",pp:"Pkt.",mine:"Laufende Aufstellungen",mine_lead:"Deine gestellten Aufstellungen auf der aktuellen Stufe, live gerechnet.",no_mine:"Keine laufenden Aufstellungen.",pts:"{a} Punkte, noch {b} nötig",locked:"gesperrt",open_l:"änderbar",players:"Spieler",players_lead:"Die stärksten Karten für den gewählten Zeitraum. Erwartete Punkte inklusive Bonus deiner besten Karte des Spielers, ohne Kapitän.",search:"Spieler suchen",all:"Alle",pos_G:"Torwart",pos_D:"Abwehr",pos_M:"Mittelfeld",pos_F:"Sturm",ps_G:"TW",ps_D:"ABW",ps_M:"MF",ps_F:"ST",ps_X:"EXT",exp:"erwartet",plays:"spielt",c100:"100+ Pkt.",hit:"Trefferquote",hit_lead:"Backtest 30.10.–24.11.2026 mit bekannter Startelf ({n} Fälle): beste Aufstellung im Schnitt {a} vorhergesagt, {b} geschafft. Mindestens eine von 3: {c} vorhergesagt, {d} geschafft. Vor Bekanntgabe der Startelf: {e} vorhergesagt, {f} geschafft.",hit_live:"Die echte Trefferquote startet mit den ab heute protokollierten Vorschlägen.",pred:"vorhergesagt",real:"geschafft",notes:"Meldungen",no_notes:"Keine Meldungen.",read:"Alle gelesen",foot:"Set-Optimierer · Daten: Sorare-API (Prognosen, Noten, Verletzungen) · Zeiten in deutscher Zeit · Chancen sind Simulationen, keine Garantie. Kein offizielles Sorare-Produkt.",early:"vor Startelf",late:"Startelf bekannt",none:"Für diese Auswahl gibt es keine Aufstellung.",dbt_note:"Fragliche Spieler zählen als fit – riskanter.",cap:"K",st_FINAL:"fertig",st_REVIEWING:"fertig",st_PENDING:"offen",st_DID_NOT_PLAY:"nicht gespielt",lu:"Aufstellung {n}"},
+en:{sport:"Sport",sp_football:"Football",sp_nba:"NBA",no_sport:"There is no {s} data for “{n}” yet.",stale:"· not updated for {h} h",more_one:"You are using only 1 life – raise “Lives to use” above to see more lineups.",st_label:"Your status",st_head:"Step {l} of {n}",st_goal:"Target: {t} points",st_all:"All {n} steps cleared!",st_now:"current",st_hint:"Tap a step to see suggestions for its target.",lv_free:"{n} free",lv_set:"{n} set",lv_run:"{n} in play",lv_lost:"{n} lost",st_run:"{n} lineups set – chance that at least one makes it: {p}.",st_run1:"1 lineup set – chance to hit the target: {p}.",st_show:"View",st_free:"You can still set {n} lineups – the best suggestion is right below.",st_free1:"You can still set 1 lineup – the best suggestion is right below.",st_reset:"All lives of this step are set. If none wins, you restart at step 1 – the suggestions below are for that restart (from {t}).",sug_for:"Suggestion for step {l} · {t} points",sug_reset:"Suggestion for the restart · step 1 · {t} points",sug_other:"You are looking at another step.",sug_back:"Back to step {l}",settings:"Settings for the suggestions",lives_use:"Lives to use",lu_open:"set · can be changed until the first game ({t})",lu_live:"in play",st_LIVE:"live",mine_any:"Chance that at least one hits the target: {p}.",brand:"Set Optimizer",login:"Your Set Optimizer",login_lead:"Enter your Sorare manager name – as shown in your Sorare profile. Activated managers are recalculated about every hour.",login_ph:"Manager name",login_go:"Load",login_unknown:"“{n}” is not activated yet. Ask Fynn to add you – after that it takes up to an hour.",login_err:"The data could not be loaded. Please try again in a moment.",login_back:"Back",empty_unknown:"There is no Sorare manager “{n}” – check the spelling.",empty_items:"No suggestions for “{n}” right now – no cards of the current set or no matching games.",mgr:"Switch manager",pr:"Perfect run",pr_lead:"Several steps in a row: the page plans which step is played in which games and how many lives you use. The next step opens at the earliest {g} after the last kickoff. The overall chance already includes second attempts with remaining lives and a restart after losing all lives.",pr_g:"Goal",pr_d:"Done by",pr_gl:"Step {s} · {t}",pr_head:"Chance to clear step {s} ({t} points) by {d}",pr_start:"Start: step {s}, free lives: {l}",pr_notes:"running lineups not included, without doubtful players",pr_direct:"Directly without setback: {p}",pr_step:"Step {s} · {t} points",pr_m1:"1 lineup",pr_mn:"{m} lineups",pr_q:"Chance {p}",pr_gap:"Next step from {t} at the earliest",pr_retry:"If lost: new attempt from {t} with {m}.",pr_reset:"If lost: all lives gone – restart at step 1 (already planned).",pr_noretry:"If lost: no further attempt within the time window.",pr_none:"Not possible in this time window – choose a later day or a lower step.",pr_nodata:"No perfect run data right now.",mu:"Top matchups",mu_lead:"Teams with the best prospects in the chosen time window – based on the betting odds at Sorare. Expected goals are estimated from clean sheet odds; form comes from the Set competitions.",s_win:"Win chance",s_cs:"Clean sheet",s_xg:"Expected goals",vs:"vs",home_s:"Home",away_s:"Away",m_cs:"Clean sheet",m_xg:"Exp. goals",m_g3:"3+ goals",m_form:"Form",m_gfa:"Goals : conceded (avg)",m_cards:"Your cards",no_cards:"None of your cards in this game.",wdl:"Win {w} · Draw {d} · Loss {l}",fW:"W",fD:"D",fL:"L",no_mu:"No games in the chosen time window.",win_one:"only {d}",nav:[["aufstellung","Lineup"],["laufend","Running"],["weitere","More"],["perfect","Perfect run"],["zeit","Time & swaps"],["matchups","Matchups"],["spieler","Players"],["treffer","Hit rate"]],kicker:"{m} · Set {set} · Football · As of {t}",head_reset:"Restart at step 1: {t} points",head_cur:"Step {l}: {t} points",ring:"Chance",f_exp:"Expected {v} points",f_rng:"80% of cases between {a} and {b}",f_lock:"Locks {t}",f_last:"last game {t}",target:"Step target",until:"Time window of the games",lives:"Lives",pitch:"Best lineup",pitch_ok:"Captain: {c}",detail:"The lineup in detail",detail_lead:"Exactly these cards from your gallery. Expected points include the card bonus and captain. Tap “Open in Sorare” to see the card in Sorare.",open:"Open in Sorare",more:"More lineups",more_lead:"They complement the best lineup: the goal is the chance that at least one hits the target.",together:"together with the ones before: {p}",time:"Time vs. chance",time_lead:"How does the chance change if the games may run longer? From the start day, by last game day – tap a day.",best:"best lineup",anyn:"at least one of {n}",alts:"Alternatives",alts_lead:"What happens if you swap a player of the best lineup?",equal:"on par",pp:"pts",mine:"Running lineups",mine_lead:"Your lineups on the current step, calculated live.",no_mine:"No running lineups.",pts:"{a} points, {b} still needed",locked:"locked",open_l:"editable",players:"Players",players_lead:"The strongest cards for the chosen time window. Expected points include the bonus of your best card of the player, without captain.",search:"Search players",all:"All",pos_G:"Goalkeeper",pos_D:"Defender",pos_M:"Midfielder",pos_F:"Forward",ps_G:"GK",ps_D:"DEF",ps_M:"MID",ps_F:"FWD",ps_X:"EXT",exp:"expected",plays:"plays",c100:"100+ pts",hit:"Hit rate",hit_lead:"Backtest 30 Oct–24 Nov 2026 with known lineups ({n} cases): best lineup predicted {a} on average, {b} hit. At least one of 3: {c} predicted, {d} hit. Before lineups are known: {e} predicted, {f} hit.",hit_live:"The live hit rate starts with the suggestions logged from today.",pred:"predicted",real:"hit",notes:"Alerts",no_notes:"No alerts.",read:"Mark all read",foot:"Set Optimizer · Data: Sorare API (projections, grades, injuries) · Times in German time · Chances are simulations, not guarantees. Not an official Sorare product.",early:"before lineups",late:"lineups known",none:"No lineup for this selection.",dbt_note:"Doubtful players count as fit – riskier.",cap:"C",st_FINAL:"final",st_REVIEWING:"final",st_PENDING:"pending",st_DID_NOT_PLAY:"did not play",lu:"Lineup {n}"}
 };
 const UIN={
 de:{sport:"Sportart",sp_football:"Fußball",sp_nba:"NBA",no_sport:"Für „{n}“ gibt es noch keine {s}-Daten.",
-nav:[["aufstellung","Aufstellung"],["naechte","Nächte"],["perfect","Perfect Run"],["zeit","Zeit & Alternativen"],["laufend","Laufend"],["radar","Radar"],["matchups","Matchups"],["spieler","Spieler"],["treffer","Trefferquote"]],
+nav:[["aufstellung","Aufstellung"],["laufend","Laufend"],["naechte","Nächte"],["perfect","Perfect Run"],["zeit","Zeit & Alternativen"],["radar","Radar"],["matchups","Matchups"],["spieler","Spieler"],["treffer","Trefferquote"]],
 kicker:"{m} · Set {set} · NBA · Stand {t}",until:"Nächte (Spiele meist 1–5 Uhr)",
 star_sum:"Sterne {s} / {c}",
 detail_lead:"Genau diese Karten aus deiner Galerie. Erwartete Punkte inklusive Kartenbonus. Im NBA-Set gibt es keinen Kapitän, dafür dürfen alle fünf zusammen höchstens {c} Sterne haben.",
@@ -398,7 +434,7 @@ hit_lead:"Backtest {f}–{t} mit den Karten von {m} ({n} Fälle, je Nacht und Zi
 hit_none:"Der Backtest für NBA wird noch gerechnet.",hit_live:"Das Modell ist auf allen Set-Spielen seit 30.10. gemessen: Sorare-Prognose, wer zuletzt gespielt hat, Verletzungen und Back-to-back. Mitspieler punkten in den Daten unabhängig voneinander.",
 foot:"Set-Optimierer · Daten: Sorare-API (Prognosen, Verletzungen, Ergebnisse) · Zeiten in deutscher Zeit, Nächte nach US-Spieltag · Chancen sind Simulationen, keine Garantie. Kein offizielles Sorare-Produkt."},
 en:{sport:"Sport",sp_football:"Football",sp_nba:"NBA",no_sport:"There is no {s} data for “{n}” yet.",
-nav:[["aufstellung","Lineup"],["naechte","Nights"],["perfect","Perfect run"],["zeit","Time & swaps"],["laufend","Running"],["radar","Radar"],["matchups","Matchups"],["spieler","Players"],["treffer","Hit rate"]],
+nav:[["aufstellung","Lineup"],["laufend","Running"],["naechte","Nights"],["perfect","Perfect run"],["zeit","Time & swaps"],["radar","Radar"],["matchups","Matchups"],["spieler","Players"],["treffer","Hit rate"]],
 kicker:"{m} · Set {set} · NBA · As of {t}",until:"Game nights (US dates)",
 star_sum:"Stars {s} / {c}",
 detail_lead:"Exactly these cards from your gallery. Expected points include the card bonus. NBA Set has no captain; instead all five together may have at most {c} stars.",
@@ -440,6 +476,7 @@ const dayShort=d=>fmt(nd(d)+"T12:00:00Z",{weekday:"short",day:"numeric",month:"n
 const stf=v=>new Intl.NumberFormat(S.lang,{maximumFractionDigits:1}).format(v??0);
 const gapTxt=m=>m%60?Math.floor(m/60)+" h "+String(m%60).padStart(2,"0"):(m/60)+(S.lang==="de"?" Stunden":" hours");
 const injl=st=>{const t=tr("inj_"+st);return t==="inj_"+st?st:t};
+const shortName=n=>{const w=String(n).split(" ");return n.length<=13||w.length<2?n:w[0][0]+". "+w.slice(1).join(" ")};
 const initials=n=>String(n).split(/[\s -]+/).filter(Boolean).map(w=>w[0]).slice(0,2).join("").toUpperCase();
 const edc=e=>"e-"+String(e||"Standard").split(" ")[0];
 const sorareUrl=s=>"https://sorare.com/"+(isN()?"nba":"football")+"/cards/"+encodeURIComponent(s);
@@ -459,7 +496,7 @@ function card(id,slot,cap,cs,ed,b){
   return `<a class="cd ${edc(e)}" href="${esc(sorareUrl(cs||""))}" target="_blank" rel="noopener" title="${esc(tr("open"))}">${cap?`<span class="cap">${esc(tr("cap"))}</span>`:""}
 <span class="top"><span class="pos">${esc(tr("ps_"+it.pos))}</span><span>${isN()?esc(stf(it.st))+"★":bb?"+"+Math.round(bb*100)+"%":""}</span></span>
 <span class="mono">${esc(initials(it.n))}</span>${it.dbt?`<span class="dbt">${esc(tr("doubtful_tag"))}</span>`:""}${isN()&&it.b2b?`<span class="b2b">B2B</span>`:""}
-<span class="nm">${esc(it.n)}</span><span class="ed">${esc(e)}${isN()&&bb?" +"+Math.round(bb*100)+"%":""}</span>
+<span class="nm" title="${esc(it.n)}">${esc(shortName(it.n))}</span><span class="ed">${esc(e)}${isN()&&bb?" +"+Math.round(bb*100)+"%":""}</span>
 <span class="bt"><span>${esc(tr("exp"))}</span><b>${num(em(it)*mult)}</b></span></a>`;
 }
 
@@ -468,31 +505,61 @@ function renderSport(){
   for(const b of g.querySelectorAll("button")){b.setAttribute("aria-pressed",String(b.dataset.s===S.sport));b.textContent=tr(b.dataset.s==="nba"?"sp_nba":"sp_football")}
   document.body.classList.toggle("nba",isN());
 }
+let OBS=null;
+function watchNav(){  // markiert in der Leiste den Abschnitt, der gerade in der Mitte des Bildschirms ist
+  if(OBS)OBS.disconnect();
+  if(!("IntersectionObserver" in window))return;
+  const links=[...$("links").querySelectorAll("a")],box=$("links");
+  OBS=new IntersectionObserver(es=>{for(const e of es){if(!e.isIntersecting)continue;
+    for(const a of links){const on=a.getAttribute("href")==="#"+e.target.id;if(on){a.setAttribute("aria-current","true");const r=a.getBoundingClientRect(),q=box.getBoundingClientRect();if(r.left<q.left||r.right>q.right)box.scrollBy({left:(r.left+r.width/2)-(q.left+q.width/2),behavior:"smooth"})}else a.removeAttribute("aria-current")}}},{rootMargin:"-45% 0px -50% 0px"});
+  for(const a of links){const el=$(a.getAttribute("href").slice(1));if(el)OBS.observe(el)}
+}
 function renderNav(){
   renderSport();
   $("mgr-n").textContent=(D.user&&(D.user.nickname||D.user.slug))||"";$("mgr").setAttribute("aria-label",tr("mgr"));$("mgr").title=tr("mgr");
   document.documentElement.lang=S.lang;$("lang").textContent=S.lang==="de"?"EN":"DE";$("t-brand").textContent=tr("brand");
-  $("links").innerHTML=tr("nav").map(([h,l])=>`<a href="#${h}">${esc(l)}</a>`).join("");
+  $("links").innerHTML=tr("nav").filter(([h])=>h!=="laufend"||D.my.length).map(([h,l])=>`<a href="#${h}">${esc(l)}</a>`).join("");
+  watchNav();
   const rs=new Set(store.get("read",[]));const un=D.notes.filter(n=>!rs.has(noteId(n))).length;
   $("bell-n").hidden=!un;$("bell-n").textContent=un;$("bell").setAttribute("aria-label",tr("notes"));
   $("notes").innerHTML=`<h3>${esc(tr("notes"))}</h3>`+(D.notes.length?`<ul>${D.notes.slice().reverse().map(n=>{const p=Object.assign({},n);if(p.until)p.until=fmt(p.until,{day:"numeric",month:"numeric"});return `<li class="${rs.has(noteId(n))?"":"u"}">${esc(tr(n.key,p))} · ${esc(when(n.date))}</li>`}).join("")}</ul><button class="fchip" id="readall">${esc(tr("read"))}</button>`:`<p class="empty">${esc(tr("no_notes"))}</p>`);
   const ra=$("readall");if(ra)ra.onclick=()=>{store.set("read",D.notes.map(noteId));renderNav()};
 }
 
+// Status oben: auf welcher Stufe, wie viele Leben (frei/gesetzt/im Spiel/verloren), laufende Aufstellungen.
+// Die Stufenleiter ist zugleich die Auswahl, für welches Ziel Vorschläge gezeigt werden.
+function renderStatus(){
+  const cur=D.board.current,steps=D.board.steps,n=steps.length,reset=D.focus.key==="focus_after_reset";
+  let h=`<span class="lbl">${esc(tr("st_label"))}</span>`;
+  h+=cur?`<h1>${esc(tr("st_head",{l:cur.level,n}))}<small>${esc(tr("st_goal",{t:num(cur.target)}))}</small></h1>`:`<h1>${esc(tr("st_all",{n}))}</h1>`;
+  h+=`<div class="ladder" role="group" aria-label="${esc(tr("st_hint"))}">`+steps.map(s=>{const now=!!cur&&s.level===cur.level;const cls=s.state==="CLAIMED"&&!now?"done":now?"now":"lock";
+    return `<button type="button" class="st ${cls}" data-t="${s.target}" aria-pressed="${s.target===S.T}">${esc(tr("step"))} ${s.level}<b>${num(s.target)}</b>${now?`<span class="tag">${esc(tr("st_now"))}</span>`:""}</button>`}).join("")+`</div><p class="hint">${esc(tr("st_hint"))}</p>`;
+  if(cur){
+    const mx=cur.max||4,fr=cur.remaining||0,pe=cur.pending||0,lo=cur.locked||0,lost=Math.max(0,mx-fr-pe-lo);
+    const dots=[...Array(fr).fill("free"),...Array(pe).fill("set"),...Array(lo).fill("run"),...Array(lost).fill("lost")].slice(0,mx);
+    const parts=[[fr,"lv_free"],[pe,"lv_set"],[lo,"lv_run"],[lost,"lv_lost"]].filter(x=>x[0]).map(([v,k])=>tr(k,{n:v}));
+    h+=`<div class="lifes"><span class="lbl">${esc(tr("lives"))}</span><span class="dots" aria-hidden="true">${dots.map(c=>`<i class="${c}"></i>`).join("")}</span><span>${esc(parts.join(" · "))}</span></div>`;
+    if(D.my.length){const pa=D.my_any??Math.max(...D.my.map(l=>l.p));h+=`<p class="st-run">${esc(tr(D.my.length===1?"st_run1":"st_run",{n:D.my.length,p:pct(pa)}))} <a href="#laufend">${esc(tr("st_show"))}</a></p>`}
+    h+=`<p class="st-note">${esc(reset?tr("st_reset",{t:D.focus.from?when(D.focus.from):"–"}):tr(fr===1?"st_free1":"st_free",{n:fr}))}</p>`;
+  }
+  $("stat").innerHTML=h;
+  for(const b of $("stat").querySelectorAll(".st"))b.onclick=()=>{S.T=+b.dataset.t;store.set(sk("T"),S.T);render()};
+}
 function renderHero(){
   const reset=D.focus.key==="focus_after_reset";
-  $("kicker").textContent=tr("kicker",{m:(D.user&&(D.user.nickname||D.user.slug))||"",set:D.set.name,t:fmt(D.time,{weekday:"short",day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})});
-  $("headline").textContent=reset&&S.T===D.focus.target?tr("head_reset",{t:num(S.T)}):tr("head_cur",{l:D.targets.indexOf(S.T)+1,t:num(S.T)});
-  const cur=D.board.current;
-  $("ladder").innerHTML=D.board.steps.map(s=>{const on=s.target===S.T;return `<div class="st ${s.state==="CLAIMED"&&!on?"done":""} ${on?"cur":""}">${esc(tr("step"))} ${s.level}<b>${num(s.target)}</b></div>`}).join("");
-  $("t-target").textContent=tr("target");$("t-until").textContent=tr("until");$("t-dbt").textContent=tr("with_doubtful");
-  $("targets").innerHTML=D.targets.map(t=>`<button class="chip" data-t="${t}" aria-pressed="${t===S.T}">${num(t)}</button>`).join("");
-  for(const b of $("targets").querySelectorAll("button"))b.onclick=()=>{S.T=+b.dataset.t;store.set(sk("T"),S.T);render()};
+  const age=(Date.now()-Date.parse(D.time))/36e5;  // Warnung, wenn die Daten nicht mehr frisch sind (Lauf ausgefallen)
+  $("kicker").innerHTML=esc(tr("kicker",{m:(D.user&&(D.user.nickname||D.user.slug))||"",set:D.set.name,t:fmt(D.time,{weekday:"short",day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})}))+(age>2?` <span class="stale">${esc(tr("stale",{h:Math.round(age)}))}</span>`:"");
+  renderStatus();
+  const lvl=D.targets.indexOf(S.T)+1,onFocus=S.T===D.focus.target;
+  $("headline").textContent=reset&&onFocus?tr("sug_reset",{t:num(S.T)}):tr("sug_for",{l:lvl,t:num(S.T)});
+  $("subhead").innerHTML=onFocus?"":`${esc(tr("sug_other"))} <button type="button" class="linkbtn" id="tofocus">${esc(tr("sug_back",{l:D.focus.level||1}))}</button>`;
+  if(!onFocus)$("tofocus").onclick=()=>{S.T=D.focus.target;store.set(sk("T"),S.T);render()};
+  $("t-settings").textContent=tr("settings");$("t-until").textContent=tr("until");$("t-dbt").textContent=tr("with_doubtful");
   const mx=D.days.length-1;for(const [id,v,lab] of [["dfrom",S.from,"von"],["dto",S.to,"bis"]]){const r=$(id);r.max=mx;r.value=v;r.setAttribute("aria-label",tr("until")+" – "+(S.lang==="de"?lab:(lab==="von"?"from":"to")));r.setAttribute("aria-valuetext",dayLong(D.days[v]))}
   const pc=i=>mx?i/mx*100:0;$("rfill").style.left=pc(S.from)+"%";$("rfill").style.width=(pc(S.to)-pc(S.from))+"%";
   $("ticks").innerHTML=D.days.map(d=>`<span>${esc(fmt(nd(d)+"T12:00:00Z",{weekday:"short"}))}</span>`).join("");
   $("dayl").textContent=S.from===S.to?tr("win_one",{d:dayLong(D.days[S.from])}):dayShort(D.days[S.from])+" – "+dayShort(D.days[S.to]);$("dbt").checked=S.dbt;
-  $("lives").innerHTML=`${esc(tr("lives"))} <button id="lv-" aria-label="−">−</button><b>${S.lives}</b><button id="lv+" aria-label="+">+</button>`;
+  $("lives").innerHTML=`${esc(tr("lives_use"))} <button id="lv-" aria-label="−">−</button><b>${S.lives}</b><button id="lv+" aria-label="+">+</button>`;
   $("lv-").onclick=()=>{S.lives=Math.max(0,S.lives-1);render()};$("lv+").onclick=()=>{S.lives=Math.min(4,S.lives+1);render()};
   const sg=sug();const l=sg&&sg.l[0];
   $("ring").style.setProperty("--p",l?l.p:0);$("ringv").textContent=l?pct(l.p):"–";$("ringl").textContent=tr("ring");
@@ -528,7 +595,7 @@ function renderDetail(){
 function renderMore(){
   $("t-more").textContent=tr("more");$("more-lead").textContent=tr("more_lead");
   const sg=sug();const n=nL();
-  if(!sg||sg.l.length<2||n<2){$("more").innerHTML=`<p class="empty">${esc(tr("none"))}</p>`;return}
+  if(!sg||sg.l.length<2||n<2){$("more").innerHTML=`<p class="empty">${esc(tr(n<2?"more_one":"none"))}</p>`;return}
   $("more").innerHTML=sg.l.slice(1,n).map((x,k)=>`<div class="box"><div class="hd"><div><h3>${esc(tr("lu",{n:k+2}))}</h3><p class="mute" style="font-size:14px">${esc(tr("together",{p:pct(x.pa)}))} · ${esc(tr("f_lock",{t:when(x.lock)}))}</p></div><span class="d">${esc(pct(x.p))}</span></div><div class="strip">${x.pl.map(([id,slot,c,cs,ed,b])=>card(id,slot,c,cs,ed,b).replace('class="cd ','class="cd sm ')).join("")}</div></div>`).join("");
 }
 
@@ -544,10 +611,11 @@ function renderTime(){
 }
 
 function renderMine(){
-  $("t-mine").textContent=tr("mine");$("mine-lead").textContent=tr("mine_lead");
-  if(!D.my.length){$("mine").innerHTML=`<p class="empty">${esc(tr("no_mine"))}</p>`;return}
-  $("mine").innerHTML=D.my.map((l,k)=>`<div class="box"><div class="hd"><div><h3>${esc(tr("lu",{n:k+1}))} · ${esc(tr(l.updatable?"open_l":"locked"))}</h3><p class="${l.impossible?"bad":"mute"}" style="font-size:14px">${esc(l.impossible?tr("impossible"):tr("pts",{a:num(l.points),b:num(l.need)}))}</p></div><span class="d">${esc(pct(l.p))}</span></div>
-<div class="strip">${l.pl.map(c=>`<a class="cd sm ${edc(c.ed)}" href="${esc(sorareUrl(c.card||""))}" target="_blank" rel="noopener">${c.cap?`<span class="cap">${esc(tr("cap"))}</span>`:""}<span class="top"><span class="pos">${esc(isN()?(c.item!=null&&D.items[c.item]?tr("ps_"+D.items[c.item].pos):"NBA"):tr(c.slot==="EXTRA"?"ps_X":"ps_"+posOf(c.slot)))}</span><span>${c.mult>1.001?"+"+Math.round((c.mult-1-(c.cap?.5:0))*100)+"%":""}</span></span><span class="mono">${esc(initials(c.name))}</span><span class="nm">${esc(c.name)}</span><span class="ed">${esc(c.ed||"Standard")}</span><span class="bt"><span>${esc(c.status==="PENDING"?when(c.date):tr("st_"+c.status))}</span><b>${c.status==="PENDING"?"–":num(c.score)}</b></span></a>`).join("")}</div>
+  $("t-mine").textContent=tr("mine");$("mine-lead").textContent=tr("mine_lead")+(D.my.length>1&&D.my_any!=null?" "+tr("mine_any",{p:pct(D.my_any)}):"");
+  $("laufend").hidden=!D.my.length;
+  if(!D.my.length){$("mine").innerHTML="";return}
+  $("mine").innerHTML=D.my.map((l,k)=>`<div class="box"><div class="hd"><div><h3>${esc(tr("lu",{n:k+1}))}</h3><p class="mute" style="font-size:14px">${esc(l.updatable&&l.first?tr("lu_open",{t:when(l.first)}):tr("lu_live"))}</p><p class="${l.impossible?"bad":"mute"}" style="font-size:14px">${esc(l.impossible?tr("impossible"):tr("pts",{a:num(l.points),b:num(l.need)}))}</p></div><span class="d">${esc(pct(l.p))}</span></div>
+<div class="strip">${l.pl.map(c=>`<a class="cd sm ${edc(c.ed)}" href="${esc(sorareUrl(c.card||""))}" target="_blank" rel="noopener">${c.cap?`<span class="cap">${esc(tr("cap"))}</span>`:""}<span class="top"><span class="pos">${esc(isN()?(c.item!=null&&D.items[c.item]?tr("ps_"+D.items[c.item].pos):"NBA"):tr(c.slot==="EXTRA"?"ps_X":"ps_"+posOf(c.slot)))}</span><span>${c.mult-1-(c.cap?.5:0)>.001?"+"+Math.round((c.mult-1-(c.cap?.5:0))*100)+"%":""}</span></span><span class="mono">${esc(initials(c.name))}</span><span class="nm" title="${esc(c.name)}">${esc(shortName(c.name))}</span><span class="ed">${esc(c.ed||"Standard")}</span><span class="bt"><span>${esc(c.live!=null?tr("st_LIVE"):c.status==="PENDING"?when(c.date):tr("st_"+c.status))}</span><b>${c.status==="PENDING"&&c.live==null?"–":num(c.score)}</b></span></a>`).join("")}</div>
 ${l.swaps.map(s=>`<p class="up" style="margin-top:10px">${esc(tr("swap",{out:s.out,in:D.items[s.item].n,p0:pct(l.p),p1:pct(s.p)}))}</p>`).join("")}</div>`).join("");
 }
 

@@ -82,13 +82,14 @@ def main(user, sport="football"):
             if "item" in c:
                 used.add(c["item"])
             pl.append({"slot": c["slot"], "name": c["name"], "cap": c["captain"], "mult": c["mult"], "card": c.get("card"), "ed": c.get("edition"),
-                       "status": c["status"], "score": c["score"], "date": c["date"], "item": c.get("item")})
+                       "status": c["status"], "score": c["score"], "date": c["date"], "item": c.get("item"),
+                       "live": c.get("live")})
         swaps = []
         for s in l["swaps"]:
             used.add(s["item"])
             swaps.append({"slot": s["slot"], "item": s["item"], "p": s["p"], "delta": s["delta"],
                           "out": next((c["name"] for c in l["players"] if c["player"] == s["out"]), s["out"])})
-        my.append({"id": l["id"], "updatable": l["updatable"], "target": l["target"], "points": l["points"],
+        my.append({"id": l["id"], "updatable": l["updatable"], "first": l.get("first"), "target": l["target"], "points": l["points"],
                    "need": l["need"], "p": l["p"], "impossible": l["impossible"], "pl": pl, "swaps": swaps})
 
     # Spielerliste: je Position die besten (nach erwarteten Punkten) ab dem frühesten möglichen Start;
@@ -166,7 +167,7 @@ def main(user, sport="football"):
             "radar": radar, "nights": r.get("nights"), "user": uinfo, "backtest": bt, "set": r["set"], "board": r["board"], "focus": r["focus"],
             "targets": sorted(int(t) for t in r["suggestions"]), "days": r.get("days") or sorted(next(iter(r["suggestions"].values())).keys()),
             "matchups": matchups,
-            "items": packed, "sugg": sugg, "cards": card_tab, "perfect": perfect, "my": my, "notes": r["notifications"], "top": top, "i18n": i18n}
+            "items": packed, "sugg": sugg, "cards": card_tab, "perfect": perfect, "my": my, "my_any": r.get("my_any"), "notes": r["notifications"], "top": top, "i18n": i18n}
     path = os.path.join(out_dir, "page_data.json")
     with open(path, "w") as f:
         json.dump(page, f, ensure_ascii=False, separators=(",", ":"))

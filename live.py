@@ -24,6 +24,8 @@ from scipy.stats import norm
 import fetch_games
 import model as M
 import perfect_run
+import predlog
+import running as RUN
 import sorare
 import users as U
 
@@ -130,15 +132,22 @@ def fetch_status(slugs, batch=90):
     return out
 
 
-def save_snapshot(games, ts):
+def save_snapshot(games, ts, min_gap_min=55):
+    """Prognose-Schnappschuss speichern – höchstens etwa einer pro Stunde (der Workflow läuft alle 30 Min.;
+    sonst wächst das Repo um ca. 2 MB am Tag). Ohne Speichern vergleicht previous_snapshot mit dem letzten."""
     os.makedirs(SNAP_DIR, exist_ok=True)
+    path = os.path.join(SNAP_DIR, ts.strftime("%Y%m%dT%H%M") + ".json.gz")
+    done = sorted(f.split(".")[0] for f in os.listdir(SNAP_DIR) if f.endswith((".json", ".json.gz")))
+    if done:
+        t_last = dt.datetime.strptime(done[-1], "%Y%m%dT%H%M").replace(tzinfo=dt.timezone.utc)
+        if 0 <= (ts - t_last).total_seconds() < min_gap_min * 60:
+            return path
     snap = {"time": ts.isoformat(), "games": [{
         "id": g["id"], "date": g["date"], "status": g["statusTyped"],
         "players": [{"p": p["anyPlayer"]["slug"], "proj": p["projectedScore"],
                      "grade": (p.get("projection") or {}).get("grade")} for p in g["playerGameScores"]]}
         for g in games]}
-    path = os.path.join(SNAP_DIR, ts.strftime("%Y%m%dT%H%M") + ".json.gz")  # gepackt: ca. 10x kleiner
-    with gzip.open(path, "wt") as f:
+    with gzip.open(path, "wt") as f:  # gepackt: ca. 10x kleiner
         json.dump(snap, f)
     return path
 
@@ -441,11 +450,11 @@ def run(n_opt=15000, n_eval=30000, targets=None, offline=False, user=USER, share
         cur = next((s for s in steps if s["state"] != "CLAIMED"), None)
         snap_path = os.path.join(SNAP_DIR, ts.strftime("%Y%m%dT%H%M") + ".json.gz")
     else:
-        if "ts" not in shared:  # einmal je Lauf: Zeit, aktives Set, kommende Spiele, Prognose-Schnappschuss
-            shared["ts"] = now_utc()
-            shared["set"] = sorare.query(Q_SET, cache=False)["cardSet"]["currentSet"]
-            shared["games"] = fetch_upcoming()
-            shared["snap_path"] = save_snapshot(shared["games"], shared["ts"])
+        if "snap_path" not in shared:  # einmal je Lauf: Zeit, Set, kommende Spiele, Schnappschuss – erst komplett eintragen
+            ts0 = now_utc()
+            set0 = sorare.query(Q_SET, cache=False)["cardSet"]["currentSet"]
+            games0 = fetch_upcoming()
+            shared.update({"ts": ts0, "set": set0, "games": games0, "snap_path": save_snapshot(games0, ts0)})
         ts, set_info, games, snap_path = shared["ts"], shared["set"], shared["games"], shared["snap_path"]
         try:
             ud = sorare.query(Q_BOARD, {"u": user}, cache=False)["user"]
@@ -681,12 +690,14 @@ def run(n_opt=15000, n_eval=30000, targets=None, offline=False, user=USER, share
     # Gestellte Aufstellungen: Live-Chance + Tauschvorschläge
     card_lookup = {c["card"]: c for lst in cards.values() for c in lst}
     item_index = {(it["player"], it["game"]): j for j, it in enumerate(items)}
-    my_lineups = []
+    live_proj = RUN.projections(games)  # für Spieler in Spielen, die schon laufen
+    rng_live = np.random.default_rng(7)
+    my_lineups, oks = [], []
     for lu in lineups:
         if lu["aasmState"] in ("FAILED", "CANCELLED"):
             continue
         T = cur["target"]
-        fixed, open_idx, open_mult, cards_l, missing = 0.0, [], [], [], []
+        fixed, open_idx, open_mult, cards_l, missing, live = 0.0, [], [], [], [], []
         for a in sorted(lu["taskAppearances"], key=lambda a: a["index"]):
             key = (a["anyPlayer"]["slug"], (a.get("game") or {}).get("id"))
             entry = {"slot": SLOT_NAMES[a["index"]], "player": a["anyPlayer"]["slug"], "name": a["anyPlayer"]["displayName"],
@@ -701,29 +712,49 @@ def run(n_opt=15000, n_eval=30000, targets=None, offline=False, user=USER, share
                 entry["item"] = item_index[key]
             else:
                 missing.append(entry["name"])  # Spiel läuft gerade oder nicht im Fenster
-                fixed += a["score"] or 0.0
+                fixed += a["score"] or 0.0      # Zwischenstand zählt sicher ...
+                pj, kick = live_proj.get(key, (0.0, entry["date"]))
+                rf = RUN.remaining_frac(kick, ts, RUN.FOOTBALL_MIN) if kick else 0.0
+                if rf > 0:                       # ... dazu kommen die Restpunkte bis Abpfiff
+                    live.append((pj, rf, a["bonus"]))
+                    entry["live"] = round(1 - rf, 2)
             cards_l.append(entry)
         need = T - fixed
-        if open_idx:
-            tot = sum(raw_eval[:, j] * m for j, m in zip(open_idx, open_mult))
-            p = float(np.mean(tot >= need))
+        if open_idx or live:
+            tot = np.zeros(raw_eval.shape[0])
+            for j, m in zip(open_idx, open_mult):
+                tot += raw_eval[:, j] * m
+            for pj, rf, m in live:
+                tot += RUN.remaining_samples(pj, rf, raw_eval.shape[0], rng_live, RUN.FOOTBALL_CV) * m
+            ok = tot >= need
         else:
-            p = float(fixed >= T)
-        max_possible = fixed + sum(M.MAX_SCORE * m for m in open_mult)
-        entry_lu = {"id": lu["id"], "state": lu["aasmState"], "updatable": lu["updatable"], "target": T,
+            ok = np.full(raw_eval.shape[0], fixed >= T)
+        p = float(np.mean(ok))
+        oks.append(ok)
+        max_possible = fixed + sum(M.MAX_SCORE * m for m in open_mult) + sum(M.MAX_SCORE * m for _, _, m in live)
+        # „updatable“ der API gilt für den (anonymen) Abrufer und ist immer falsch -> selbst bestimmen:
+        # änderbar, solange das erste Spiel der Aufstellung noch nicht begonnen hat (laut Fynn bis ca. 1 Min. vorher)
+        dates = [M.parse_date(c["date"]) for c in cards_l if c["date"]]
+        first = min(dates) if dates else None
+        editable = bool(first and first > ts)
+        entry_lu = {"id": lu["id"], "state": lu["aasmState"], "updatable": editable, "target": T,
+                    "first": first.isoformat() if first else None,
                     "points": round(fixed, 2), "need": round(max(need, 0), 2), "p": round(p, 4),
                     "impossible": max_possible < T, "players": cards_l, "running": missing, "swaps": []}
         # Tauschvorschläge nur, wenn noch änderbar und alle Spieler noch offen
-        if lu["updatable"] and len(open_idx) == 5:
-            capt_pos = next(k for k, c in enumerate(cards_l) if c["captain"])
+        if editable and len(open_idx) == 5:
+            capt_pos = next((k for k, c in enumerate(cards_l) if c["captain"]), 0)
             idx = [c["item"] for c in cards_l]
             free = dict(card_free)
             for i in idx:  # eigene Karten wieder freigeben
                 free[(items[i]["player"], items[i]["game"])] += 1
             alts = alternatives(raw_eval, bonus, items, {"idx": idx, "captain": idx[capt_pos]}, T, free, st_eval, k=1)
-            for a_ in alts:
-                if a_["options"] and a_["options"][0]["delta"] >= 0.02:
-                    entry_lu["swaps"].append({"slot": a_["slot"], "out": a_["current"], **a_["options"][0]})
+            # höchstens die 2 besten Tausche, jeder mit einem anderen neuen Spieler (sonst widersprüchlich)
+            cand = sorted(({"slot": a_["slot"], "out": a_["current"], **a_["options"][0]} for a_ in alts
+                           if a_["options"] and a_["options"][0]["delta"] >= 0.02), key=lambda x: -x["delta"])
+            for c_ in cand:
+                if c_["item"] not in {x["item"] for x in entry_lu["swaps"]} and len(entry_lu["swaps"]) < 2:
+                    entry_lu["swaps"].append(c_)
         my_lineups.append(entry_lu)
 
     # Meldungen (Glocke)
@@ -774,26 +805,29 @@ def run(n_opt=15000, n_eval=30000, targets=None, offline=False, user=USER, share
         "time": ts.isoformat(), "set": set_info, "user": user_info,
         "board": {"steps": [{"level": s["level"] + 1, "target": s["target"], "state": s["state"]} for s in steps],
                   "current": ({"level": cur["level"] + 1, "target": cur["target"], "remaining": remaining,
-                               "pending": cur["pendingLineupsCount"], "locked": cur["lockedLineupsCount"]} if cur else None)},
+                               "pending": cur["pendingLineupsCount"], "locked": cur["lockedLineupsCount"],
+                               "max": cur.get("maxLineupsCount") or 4} if cur else None)},
         "focus": {"target": focus_target, **focus_note},
         "items": [{k: v for k, v in it.items() if k not in ("team", "opponent")} for it in items],
         "suggestions": suggestions, "suggestions_with_doubtful": variants,
-        "my_lineups": my_lineups, "notifications": old_notes[-50:],
+        "my_lineups": my_lineups, "my_any": round(float(np.mean(np.any(oks, axis=0))), 4) if oks else None,
+        "notifications": old_notes[-50:],
         "days": [str(d) for d in days], "matchups": matchups, "perfect": perfect,
     }
     write_result(out_dir, result)
     # Vorhersagen protokollieren, damit später die Trefferquote berechnet werden kann
-    if not offline:
-        with open(os.path.join(udir, "predictions_log.jsonl"), "a") as f:
-            full = f"{days[0]}_{days[-1]}" if days else None  # Protokoll nur für das Fenster über alle Tage
-            for T, by_win in suggestions.items():
-                if full not in by_win:
-                    continue
-                for k, l in enumerate(by_win[full]["lineups"]):
-                    f.write(json.dumps({"time": ts.isoformat(), "target": int(T), "window": full, "rank": k + 1, "p": l["p"],
-                                        "players": [{"player": items[p["item"]]["player"], "game": items[p["item"]]["game"],
-                                                     "mult": round(1 + items[p["item"]]["bonus"] + (0.5 if p["captain"] else 0), 3)}
-                                                    for p in l["players"]]}) + "\n")
+    if not offline:  # nur geänderte Vorhersagen anhängen (predlog)
+        full = f"{days[0]}_{days[-1]}" if days else None  # Protokoll nur für das Fenster über alle Tage
+        entries = []
+        for T, by_win in suggestions.items():
+            if full not in by_win:
+                continue
+            for k, l in enumerate(by_win[full]["lineups"]):
+                entries.append({"time": ts.isoformat(), "target": int(T), "window": full, "rank": k + 1, "p": l["p"],
+                                "players": [{"player": items[p["item"]]["player"], "game": items[p["item"]]["game"],
+                                             "mult": round(1 + items[p["item"]]["bonus"] + (0.5 if p["captain"] else 0), 3)}
+                                            for p in l["players"]]})
+        predlog.append(os.path.join(udir, "predictions_log.jsonl"), entries)
     return result
 
 
