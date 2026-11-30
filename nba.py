@@ -34,7 +34,7 @@ ET = ZoneInfo("America/New_York")
 BASE = os.path.dirname(os.path.abspath(__file__))
 STAR_CAP = 17                                       # So5AverageScoresRule STARS max 17 (alle 6 Stufen)
 MAX_LINEUPS = 4
-NEXT_STEP_GAP = dt.timedelta(hours=2, minutes=45)   # Annahme: Spiel ca. 2 h 15–2 h 30 + 5 min Freischaltung + Puffer
+NEXT_STEP_GAP = dt.timedelta(hours=3)   # laut Fynn (30.11.): 3 h nach dem letzten Tip-off bis zur nächsten Stufe
 WINDOW_DAYS = 6
 MAX_SCORE = 200.0
 SLOT = "PL"

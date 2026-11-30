@@ -8,7 +8,7 @@ import os
 BASE = os.path.dirname(os.path.abspath(__file__))
 POS = {"Goalkeeper": "G", "Defender": "D", "Midfielder": "M", "Forward": "F"}
 SPORTS = ("football", "nba")
-GAP_MIN = {"football": 125, "nba": 165}  # nächste Stufe frühestens so viele Minuten nach dem letzten Anstoß
+GAP_MIN = {"football": 125, "nba": 180}  # nächste Stufe frühestens so viele Minuten nach dem letzten Anstoß
 
 
 def out_dir_for(user, sport):

@@ -384,7 +384,7 @@ detail_lead:"Genau diese Karten aus deiner Galerie. Erwartete Punkte inklusive K
 more_lead:"Sie ergänzen die beste Aufstellung: Gesucht ist die Chance, dass mindestens eine das Ziel schafft – jede einzelne hält die Sterne-Grenze ein.",
 time_lead:"Wie ändert sich die Chance, wenn mehr Nächte erlaubt sind? Ab der Startnacht, je letzter Nacht – tippe auf eine Nacht.",
 alts_lead:"Was passiert, wenn du einen Spieler der besten Aufstellung tauschst? Nur Ersatz, der unter die Sterne-Grenze passt.",
-pr_lead:"Mehrere Stufen am Stück: Die Seite plant, welche Stufe in welcher Nacht dran ist und wie viele Leben du dafür einsetzt. Die nächste Stufe geht frühestens {g} nach dem letzten Tip-off (Annahme: ein Spiel dauert gut 2 Stunden). In der Gesamtchance sind zweite Versuche und ein Neustart nach verlorenen Leben schon eingerechnet.",
+pr_lead:"Mehrere Stufen am Stück: Die Seite plant, welche Stufe in welcher Nacht dran ist und wie viele Leben du dafür einsetzt. Die nächste Stufe geht frühestens {g} nach dem letzten Tip-off. In der Gesamtchance sind zweite Versuche und ein Neustart nach verlorenen Leben schon eingerechnet.",
 pr_head:"Chance, Stufe {s} ({t} Punkte) bis zur {d} zu schaffen",pr_gap:"Nächste Stufe frühestens ab {t}",pr_none:"In diesem Zeitraum nicht machbar – wähle eine spätere Nacht oder eine niedrigere Stufe.",
 nights:"Nacht-Planer",nights_lead:"Jede Nacht einzeln: wie viele Spiele, wann es losgeht, wann nach dem letzten Spiel die nächste Stufe frei wird und wie gut deine beste Aufstellung nur mit dieser Nacht ist. Tippe auf eine Nacht, um sie oben als Zeitraum zu wählen.",
 n_games:"{n} Spiele",n_mine:"{n} deiner Spieler",n_first:"erstes Tip-off {t}",n_last:"letztes {t}",n_next:"nächste Stufe ab ca. {t}",n_b2b:"{n} Teams im Back-to-back",n_b2b1:"1 Team im Back-to-back",n_pick:"Nur diese Nacht wählen",n_best:"beste Aufstellung",
@@ -405,7 +405,7 @@ detail_lead:"Exactly these cards from your gallery. Expected points include the 
 more_lead:"They complement the best lineup: the goal is the chance that at least one hits the target – each one stays within the star cap.",
 time_lead:"How does the chance change if more nights are allowed? From the first night, by last night – tap a night.",
 alts_lead:"What happens if you swap a player of the best lineup? Only replacements that fit under the star cap.",
-pr_lead:"Several steps in a row: the page plans which step is played on which night and how many lives you use. The next step opens at the earliest {g} after the last tip-off (assumption: a game takes just over 2 hours). The overall chance already includes second attempts and a restart after losing all lives.",
+pr_lead:"Several steps in a row: the page plans which step is played on which night and how many lives you use. The next step opens at the earliest {g} after the last tip-off. The overall chance already includes second attempts and a restart after losing all lives.",
 pr_head:"Chance to clear step {s} ({t} points) by {d}",pr_gap:"Next step from {t} at the earliest",pr_none:"Not possible in this time window – choose a later night or a lower step.",
 nights:"Night planner",nights_lead:"Each night on its own: number of games, first tip-off, when the next step opens after the last game, and how good your best lineup is with only this night. Tap a night to select it as the time window above.",
 n_games:"{n} games",n_mine:"{n} of your players",n_first:"first tip-off {t}",n_last:"last {t}",n_next:"next step from about {t}",n_b2b:"{n} teams on a back-to-back",n_b2b1:"1 team on a back-to-back",n_pick:"Select only this night",n_best:"best lineup",
@@ -438,7 +438,7 @@ const nd=d=>isN()&&S.lang==="de"?addDay(d,1):d;
 const dayLong=d=>(isN()&&S.lang==="de"?"Nacht auf ":"")+fmt(nd(d)+"T12:00:00Z",{weekday:"long",day:"numeric",month:"numeric"})+(isN()&&S.lang!=="de"?" (US)":"");
 const dayShort=d=>fmt(nd(d)+"T12:00:00Z",{weekday:"short",day:"numeric",month:"numeric"});
 const stf=v=>new Intl.NumberFormat(S.lang,{maximumFractionDigits:1}).format(v??0);
-const gapTxt=m=>Math.floor(m/60)+" h "+String(m%60).padStart(2,"0");
+const gapTxt=m=>m%60?Math.floor(m/60)+" h "+String(m%60).padStart(2,"0"):(m/60)+(S.lang==="de"?" Stunden":" hours");
 const injl=st=>{const t=tr("inj_"+st);return t==="inj_"+st?st:t};
 const initials=n=>String(n).split(/[\s -]+/).filter(Boolean).map(w=>w[0]).slice(0,2).join("").toUpperCase();
 const edc=e=>"e-"+String(e||"Standard").split(" ")[0];
@@ -654,7 +654,7 @@ function renderNights(){
   $("t-nights").textContent=tr("nights");$("nights-lead").textContent=tr("nights_lead");
   const N=D.nights||{},n=nL();
   $("nights").innerHTML=D.days.map((d,i)=>{const x=N[d];if(!x)return"";const sg=sug(i,i),l=sg&&sg.l[0];const a=sg&&sg.l.length&&n?sg.l[Math.min(n,sg.l.length)-1].pa:0;
-    const nxt=new Date(Date.parse(x.last)+(D.gap||165)*60000).toISOString();
+    const nxt=new Date(Date.parse(x.last)+(D.gap||180)*60000).toISOString();
     return `<button class="nc" data-i="${i}" aria-pressed="${S.from===i&&S.to===i}"><span class="nh"><span class="nt">${esc(dayLong(d))}</span><span class="big">${l?esc(pct(l.p)):"–"}</span></span>
 <span class="ln">${esc(tr("n_games",{n:x.games}))} · ${esc(tr("n_mine",{n:x.mine}))}</span>
 <span class="ln">${esc(tr("n_first",{t:when(x.first)}))} · ${esc(tr("n_last",{t:fmt(x.last,{hour:"2-digit",minute:"2-digit"})}))}</span>
