@@ -622,10 +622,11 @@ def run(user=U.DEFAULT, shared=None, offline=False, n_opt=12000, n_eval=24000):
                        "p100_fit": round(float(np.mean(raw_eval_d[:, j] >= 50)), 4)})
         it["why"] = explain(it, tstats, model)
 
-    # Karten in laufenden Aufstellungen sind für dasselbe Spiel belegt
+    # Karten in laufenden Aufstellungen (erstes Spiel begonnen) sind für dasselbe Spiel belegt. Gesetzte, aber noch
+    # nicht gestartete Aufstellungen kann man ändern – sie blockieren keine Karten (Fynn, 30.11.).
     used_cards = defaultdict(set)
     for lu in lineups:
-        if lu["aasmState"] in ("FAILED", "SUCCEEDED", "CANCELLED", "COMPLETED"):
+        if lu["aasmState"] in RUN.DONE_STATES or not RUN.lineup_started(lu, ts):
             continue
         for a in lu["taskAppearances"]:
             if a.get("game"):

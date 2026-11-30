@@ -17,6 +17,16 @@ def _parse(s):
     return dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
 
 
+DONE_STATES = ("FAILED", "SUCCEEDED", "CANCELLED", "COMPLETED")
+
+
+def lineup_started(lu, now):
+    """Hat das erste Spiel einer gesetzten Aufstellung schon begonnen? Erst dann ist sie gesperrt und ihre Karten
+    sind für ihre Spiele belegt. Vorher kann man sie noch ändern – dann blockiert sie keine Karten (Wunsch Fynn, 30.11.)."""
+    dates = [_parse(a["game"]["date"]) for a in lu["taskAppearances"] if a.get("game") and a["game"].get("date")]
+    return bool(dates) and min(dates) <= now
+
+
 def projections(games):
     """(Spieler, Spiel) -> (Sorare-Prognose, Anstoß) für alle abgerufenen Spiele."""
     out = {}

@@ -576,14 +576,15 @@ def run(n_opt=15000, n_eval=30000, targets=None, offline=False, user=USER, share
             it["p100_fit"] = round(float(np.mean(raw_eval_d[:, j] >= 99.99)), 4)
         it["why"] = explain(it, defense)
 
-    # Karten, die schon in gestellten Aufstellungen für ein Spiel stecken
+    # Karten, die schon in gestellten Aufstellungen für ein Spiel stecken – nur in Aufstellungen, die schon laufen
+    # (erstes Spiel begonnen). Noch nicht gestartete kann man ändern, sie blockieren keine Karten (Fynn, 30.11.).
     card_free = defaultdict(int)
     for it in items:
         card_free[(it["player"], it["game"])] = 0 if it.get("out") else it["n_cards"]
     doubtful_keys = {(it["player"], it["game"]) for it in items if it.get("doubtful")}
     used_cards = defaultdict(set)
     for lu in lineups:
-        if lu["aasmState"] in ("FAILED", "SUCCEEDED", "CANCELLED", "COMPLETED"):
+        if lu["aasmState"] in RUN.DONE_STATES or not RUN.lineup_started(lu, ts):
             continue
         for a in lu["taskAppearances"]:
             if a.get("game"):
@@ -746,8 +747,13 @@ def run(n_opt=15000, n_eval=30000, targets=None, offline=False, user=USER, share
             capt_pos = next((k for k, c in enumerate(cards_l) if c["captain"]), 0)
             idx = [c["item"] for c in cards_l]
             free = dict(card_free)
-            for i in idx:  # eigene Karten wieder freigeben
-                free[(items[i]["player"], items[i]["game"])] += 1
+            for other in lineups:  # Tausch innerhalb dieser Aufstellung: die anderen gesetzten bleiben, wie sie sind
+                if other is lu or other["aasmState"] in RUN.DONE_STATES or RUN.lineup_started(other, ts):
+                    continue
+                for a in other["taskAppearances"]:
+                    k_ = (a["anyPlayer"]["slug"], (a.get("game") or {}).get("id"))
+                    if k_ in free:
+                        free[k_] -= 1
             alts = alternatives(raw_eval, bonus, items, {"idx": idx, "captain": idx[capt_pos]}, T, free, st_eval, k=1)
             # höchstens die 2 besten Tausche, jeder mit einem anderen neuen Spieler (sonst widersprüchlich)
             cand = sorted(({"slot": a_["slot"], "out": a_["current"], **a_["options"][0]} for a_ in alts
