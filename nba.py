@@ -427,7 +427,7 @@ def fetch_upcoming(days=WINDOW_DAYS):
 
 def fetch_injuries(slugs):
     out, slugs = {}, sorted(slugs)
-    batch = 150 if sorare.APIKEY else 75  # ohne Key Komplexität höchstens 500 (90 Spieler = 541)
+    batch = 100 if sorare.APIKEY else 75  # API: höchstens 100 Slugs; ohne Key Komplexität höchstens 500 (90 Spieler = 541)
     for k in range(0, len(slugs), batch):
         for p in ND.q(ND.Q_INJ, {"s": slugs[k:k + batch]})["players"]:
             if p and p.get("slug"):
@@ -563,11 +563,10 @@ def run(user=U.DEFAULT, shared=None, offline=False, n_opt=12000, n_eval=24000):
         nickname = inp.get("nickname") or user
         cards = fetch_cards(set_info["slug"], udir, user, max_age_h=10 ** 6)
     else:
-        if "ts" not in shared:  # einmal je Lauf für alle Manager
-            shared["ts"] = ND.now_utc()
-            shared["set"] = ND.q(ND.Q_SET)["cardSet"]["currentSet"]
-            shared["games"] = fetch_upcoming()
-            shared["injuries"] = fetch_injuries({p["anyPlayer"]["slug"] for g in shared["games"] for p in g["playerGameScores"]})
+        if "injuries" not in shared:  # einmal je Lauf für alle Manager; erst nach vollständigem Abruf eintragen
+            ts0, set0, games0 = ND.now_utc(), ND.q(ND.Q_SET)["cardSet"]["currentSet"], fetch_upcoming()
+            inj0 = fetch_injuries({p["anyPlayer"]["slug"] for g in games0 for p in g["playerGameScores"]})
+            shared.update({"ts": ts0, "set": set0, "games": games0, "injuries": inj0})
         ts, set_info, games, injuries = shared["ts"], shared["set"], shared["games"], shared["injuries"]
         try:
             ud = ND.q(Q_BOARD, {"u": user})["user"]

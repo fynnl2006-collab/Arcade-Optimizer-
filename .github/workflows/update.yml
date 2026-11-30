@@ -67,6 +67,7 @@ jobs:
 
       - name: Seite zusammenstellen
         run: |
+          shopt -s nullglob   # keine Treffer -> Schleife leer statt Fehler
           mkdir -p _site/data
           cp site/index.html _site/
           cp data/output/users.json _site/users.json
