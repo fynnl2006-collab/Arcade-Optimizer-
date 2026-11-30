@@ -8,3 +8,5 @@ data/*.log
 data/users/*/output/
 data/users/*/live_inputs.json
 data/users/*/status.json
+data/users/*/nba/output/
+data/users/*/nba/live_inputs.json

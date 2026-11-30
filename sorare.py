@@ -19,9 +19,10 @@ class SorareError(Exception):
     pass
 
 
-def query(q, variables=None, cache=True, max_age=None):
+def query(q, variables=None, cache=True, max_age=None, min_interval=None):
     """Führt eine GraphQL-Abfrage aus. Mit cache=True wird das Ergebnis auf Platte gespeichert.
-    max_age (Sekunden): ältere Cache-Einträge werden neu geladen."""
+    max_age (Sekunden): ältere Cache-Einträge werden neu geladen.
+    min_interval (Sekunden): strengerer Abstand für diese Abfrage, z. B. NBA-Felder (150/Minute, auch mit Key)."""
     os.makedirs(CACHE_DIR, exist_ok=True)
     key = hashlib.sha1(json.dumps([q, variables], sort_keys=True).encode()).hexdigest()
     path = os.path.join(CACHE_DIR, key + ".json")
@@ -31,7 +32,7 @@ def query(q, variables=None, cache=True, max_age=None):
                 return json.load(f)
     for attempt in range(5):
         with _lock:
-            wait = MIN_INTERVAL - (time.time() - _last_call[0])
+            wait = max(MIN_INTERVAL, min_interval or 0) - (time.time() - _last_call[0])
             if wait > 0:
                 time.sleep(wait)
             _last_call[0] = time.time()

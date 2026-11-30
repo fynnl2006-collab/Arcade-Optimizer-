@@ -1,15 +1,24 @@
-"""Erzeugt je Manager aus data/users/<slug>/output/result.json die kompakten Daten für die Seite
-(data/users/<slug>/output/page_data.json) und die Liste der Manager mit Daten (data/output/users.json).
-Nur Spieler, die in Vorschlägen, Alternativen, eigenen Aufstellungen oder der Spielerliste vorkommen."""
+"""Erzeugt je Manager und Sportart aus result.json die kompakten Daten für die Seite und die Liste der Manager
+(data/output/users.json, mit den Sportarten, für die es Daten gibt).
+Fußball: data/users/<slug>/output/, NBA: data/users/<slug>/nba/output/ (jeweils result.json -> page_data.json).
+Nur Spieler, die in Vorschlägen, Alternativen, eigenen Aufstellungen, Radar oder der Spielerliste vorkommen."""
 import json
 import os
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 POS = {"Goalkeeper": "G", "Defender": "D", "Midfielder": "M", "Forward": "F"}
+SPORTS = ("football", "nba")
+GAP_MIN = {"football": 125, "nba": 165}  # nächste Stufe frühestens so viele Minuten nach dem letzten Anstoß
 
 
-def main(user):
-    out_dir = os.path.join(BASE, "data", "users", user, "output")
+def out_dir_for(user, sport):
+    base = os.path.join(BASE, "data", "users", user)
+    return os.path.join(base, "output") if sport == "football" else os.path.join(base, sport, "output")
+
+
+def main(user, sport="football"):
+    out_dir = out_dir_for(user, sport)
+    nba = sport == "nba"
     rp = os.path.join(out_dir, "result.json")
     if not os.path.exists(rp):
         return None
@@ -19,10 +28,10 @@ def main(user):
     if "suggestions" not in r:  # Manager unbekannt oder keine Karten/Spiele -> nur ein Hinweis für die Seite
         with open(os.path.join(BASE, "i18n.json")) as f:
             i18n = json.load(f)
-        page = {"time": r["time"], "empty": True, "note": r.get("note"), "user": uinfo, "i18n": i18n}
+        page = {"time": r["time"], "empty": True, "sport": sport, "note": r.get("note"), "user": uinfo, "i18n": i18n}
         with open(os.path.join(out_dir, "page_data.json"), "w") as f:
             json.dump(page, f, ensure_ascii=False, separators=(",", ":"))
-        print(user, "ohne Vorschläge:", r.get("note"))
+        print(user, sport, "ohne Vorschläge:", r.get("note"))
         return {"slug": user, "name": uinfo.get("nickname") or user, "empty": True}
     with open(os.path.join(BASE, "i18n.json")) as f:
         i18n = json.load(f)
@@ -82,15 +91,22 @@ def main(user):
         my.append({"id": l["id"], "updatable": l["updatable"], "target": l["target"], "points": l["points"],
                    "need": l["need"], "p": l["p"], "impossible": l["impossible"], "pl": pl, "swaps": swaps})
 
-    # Spielerliste: je Position die 25 besten (nach erwarteten Punkten) ab dem frühesten möglichen Start
+    # Spielerliste: je Position die besten (nach erwarteten Punkten) ab dem frühesten möglichen Start;
+    # NBA zusätzlich "V" = Sterne-Schnäppchen (erwartete Punkte je Stern)
     start = r["focus"].get("from", r["time"])
     top = {}
-    for pos, short in POS.items():
-        cand = [j for j, it in enumerate(items) if it["pos"] == pos and not it.get("out")
-                and it["date"] >= start.replace("+00:00", "Z")[:19]]
-        cand.sort(key=lambda j: -items[j]["mean"])
-        top[short] = cand[:25]
+    later = [j for j, it in enumerate(items) if not it.get("out") and it["date"] >= start.replace("+00:00", "Z")[:19]]
+    for pos, short in (({"G": "G", "F": "F", "C": "C"} if nba else POS).items()):
+        cand = sorted([j for j in later if items[j]["pos"] == pos], key=lambda j: -items[j]["mean"])
+        top[short] = cand[:40 if nba else 25]
         used.update(top[short])
+    if nba:
+        top["V"] = sorted(later, key=lambda j: -items[j]["mean"] / max(items[j]["stars"], 1.0))[:40]
+        used.update(top["V"])
+
+    radar = r.get("radar") or []
+    for x in radar:
+        used.update(u["item"] for u in x["up"])
 
     # Perfect Run: Aufstellungen kompakt (Karten-Nummern statt Karten-Daten), benutzte Spieler merken
     perfect = r.get("perfect")
@@ -114,17 +130,20 @@ def main(user):
     packed = {}
     for j in sorted(used):
         it = items[j]
-        packed[j] = {"n": it["name"], "pos": POS[it["pos"]], "ed": it["edition"], "b": it["bonus"],
+        packed[j] = {"n": it["name"], "pos": POS.get(it["pos"], it["pos"]), "ed": it["edition"], "b": it["bonus"],
                      "d": it["date"], "m": it["match"], "c": it["competition"], "mean": it["mean"],
                      "p10": it["p10"], "p90": it["p90"], "pp": it.get("p_play"), "p100": it["p100"],
                      "proj": it["proj"], "av": it["avail"], "why": it["why"], "nc": it["n_cards"],
                      "dbt": 1 if it.get("doubtful") else 0, "inj": it.get("injury")}
+        if nba:
+            packed[j].update({"st": it["stars"], "b2b": 1 if it.get("b2b") else 0, "a5": it.get("avg5"),
+                              "k5": it.get("k5"), "n5": it.get("n5"), "out": 1 if it.get("out") else 0})
         if it.get("doubtful"):  # Werte für den Schalter "fragliche Spieler als fit einplanen"
             packed[j].update({"mf": it.get("mean_fit"), "ppf": it.get("p_play_fit"), "cf": it.get("p100_fit")})
 
     # Backtest-Kennzahlen (Modus "spät" und "früh") als Vertrauensanker, bis echte Trefferquote vorliegt
     bt = {}
-    for mode in ("grade", "form"):
+    for mode in (() if nba else ("grade", "form")):
         fp = os.path.join(BASE, "data", f"backtest_result_{mode}.json")
         if os.path.exists(fp):
             with open(fp) as f:
@@ -133,14 +152,25 @@ def main(user):
                         "any": [b["mind. eine von 3"]["mittl_vorhergesagt"], b["mind. eine von 3"]["geschafft_anteil"]],
                         "n": b["1"]["n"],
                         "by": {t: [v["vorhergesagt"], v["geschafft"]] for t, v in b["1"]["je_ziel"].items()}}
-    page = {"time": r["time"], "user": uinfo, "backtest": bt, "set": r["set"], "board": r["board"], "focus": r["focus"],
+    bp = os.path.join(BASE, "data", "nba", "backtest.json")
+    if nba and os.path.exists(bp):
+        with open(bp) as f:
+            b = json.load(f)
+        a1, a4 = b["aufstellungen"]["1"], b["aufstellungen"]["mind. eine von 4"]
+        if a1.get("n"):
+            bt["nba"] = {"best": [a1["mittl_vorhergesagt"], a1["geschafft_anteil"]],
+                         "any": [a4["mittl_vorhergesagt"], a4["geschafft_anteil"]], "n": a1["n"],
+                         "from": b["zeitraum"][0], "to": b["zeitraum"][1], "m": b.get("manager"), "by": {t: [v["vorhergesagt"], v["geschafft"]]
+                                                                                  for t, v in a1["je_ziel"].items()}}
+    page = {"time": r["time"], "sport": sport, "gap": r.get("gap_min", GAP_MIN[sport]), "star_cap": r.get("star_cap"),
+            "radar": radar, "nights": r.get("nights"), "user": uinfo, "backtest": bt, "set": r["set"], "board": r["board"], "focus": r["focus"],
             "targets": sorted(int(t) for t in r["suggestions"]), "days": r.get("days") or sorted(next(iter(r["suggestions"].values())).keys()),
             "matchups": matchups,
             "items": packed, "sugg": sugg, "cards": card_tab, "perfect": perfect, "my": my, "notes": r["notifications"], "top": top, "i18n": i18n}
     path = os.path.join(out_dir, "page_data.json")
     with open(path, "w") as f:
         json.dump(page, f, ensure_ascii=False, separators=(",", ":"))
-    print(user, path, os.path.getsize(path), "Bytes,", len(packed), "Spieler-Spiele")
+    print(user, sport, path, os.path.getsize(path), "Bytes,", len(packed), "Spieler-Spiele")
     return {"slug": user, "name": uinfo.get("nickname") or user}
 
 
@@ -148,13 +178,21 @@ if __name__ == "__main__":
     import users as U
     done = []
     for name in U.load_users():
-        try:
-            x = main(name)
+        entry = {"slug": name, "name": name, "sports": {}}
+        for sport in SPORTS:
+            try:
+                x = main(name, sport)
+            except Exception as e:  # ein kaputter Manager oder Sport soll die übrigen Seiten nicht verhindern
+                print("Fehler bei", name, sport, repr(e)[:300])
+                continue
             if x:
-                done.append(x)
-        except Exception as e:  # ein kaputter Manager soll die Seite der anderen nicht verhindern
-            print("Fehler bei", name, repr(e)[:300])
+                if x.get("name") and (entry["name"] == name or sport == "football"):
+                    entry["name"] = x["name"]
+                entry["sports"][sport] = "empty" if x.get("empty") else "ok"
+        # Alle freigeschalteten Manager stehen in der Liste (die Seite prüft je Sportart, ob es Daten gibt;
+        # fehlt eine Rechnung, übernimmt der Workflow die zuletzt veröffentlichte Datei)
+        done.append(entry)
     os.makedirs(os.path.join(BASE, "data", "output"), exist_ok=True)
     with open(os.path.join(BASE, "data", "output", "users.json"), "w") as f:
         json.dump(done, f, ensure_ascii=False)
-    print("Manager mit Daten:", [d["slug"] for d in done])
+    print("Manager mit Daten:", [(d["slug"], d["sports"]) for d in done])

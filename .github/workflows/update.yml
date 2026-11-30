@@ -4,8 +4,7 @@ name: Set-Optimierer aktualisieren
 
 on:
   schedule:
-    - cron: "7,37 9-23 * * *"   # tagsüber alle 30 Minuten (Zeiten in UTC, Deutschland = UTC+1)
-    - cron: "7 0-8 * * *"       # nachts stündlich
+    - cron: "7,37 * * * *"   # alle 30 Minuten, auch nachts (NBA-Spiele laufen 1–7 Uhr deutscher Zeit)
   workflow_dispatch:             # von Hand starten: Actions -> "Set-Optimierer aktualisieren" -> Run workflow
 
 permissions:
@@ -33,14 +32,25 @@ jobs:
 
       - run: pip install -r requirements.txt
 
-      - name: Gespielte Spiele nachladen
+      - name: Gespielte Spiele nachladen (Fußball)
         run: python update_games.py
         continue-on-error: true
 
-      - name: Aufstellungen neu rechnen
-        run: |
-          python live.py
-          python export_page.py
+      - name: Gespielte Spiele nachladen (NBA)
+        run: python nba_data.py
+        continue-on-error: true
+
+      # Fällt eine Sportart aus, läuft die andere trotzdem; für fehlende Dateien bleibt die zuletzt veröffentlichte Seite.
+      - name: Fußball rechnen
+        run: python live.py
+        continue-on-error: true
+
+      - name: NBA rechnen
+        run: python nba.py
+        continue-on-error: true
+
+      - name: Seiten-Daten erzeugen
+        run: python export_page.py
 
       - name: Daten sichern
         run: |
@@ -63,6 +73,18 @@ jobs:
           for f in data/users/*/output/page_data.json; do
             u=$(basename "$(dirname "$(dirname "$f")")")
             cp "$f" "_site/data/$u.json"
+          done
+          for f in data/users/*/nba/output/page_data.json; do
+            u=$(basename "$(dirname "$(dirname "$(dirname "$f")")")")
+            cp "$f" "_site/data/$u-nba.json"
+          done
+          # Rückfall: fehlt eine Datei (Rechnung fehlgeschlagen), die zuletzt veröffentlichte übernehmen
+          base="https://fynnl2006-collab.github.io/Arcade-Optimizer-"
+          for u in $(python -c "import users; print(' '.join(users.load_users()))"); do
+            for s in "" "-nba"; do
+              f="_site/data/$u$s.json"
+              [ -f "$f" ] || curl -fsS "$base/data/$u$s.json" -o "$f" || rm -f "$f"
+            done
           done
 
       - uses: actions/upload-pages-artifact@v5
