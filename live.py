@@ -21,6 +21,7 @@ from zoneinfo import ZoneInfo
 import numpy as np
 from scipy.stats import norm
 
+import consistency as CONS
 import fetch_games
 import model as M
 import perfect_run
@@ -671,6 +672,9 @@ def run(n_opt=15000, n_eval=30000, targets=None, offline=False, user=USER, share
                                                 n_opt, n_eval)
             else:  # kein fraglicher Spieler im Fenster -> beide Varianten identisch (gleiche Szenarien)
                 variants[str(T)][key] = suggestions[str(T)][key]
+    # nie schlechter als erlaubte Lösungen aus kleineren Fenstern bzw. ohne fragliche (Suche ist eine Heuristik)
+    suggestions, variants, n_fix = CONS.consistent(suggestions, variants)
+    print(f"{user}: {n_fix} Vorschläge durch bessere erlaubte Lösungen ersetzt", flush=True)
 
     # Top-Matchups: Quoten je Team, Form, Fynns stärkste Karten im Spiel
     by_team_game = defaultdict(list)

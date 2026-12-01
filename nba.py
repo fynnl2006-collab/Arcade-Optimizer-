@@ -25,6 +25,7 @@ from zoneinfo import ZoneInfo
 import numpy as np
 from scipy.stats import norm
 
+import consistency as CONS
 import nba_data as ND
 import perfect_run
 import predlog
@@ -688,6 +689,9 @@ def run(user=U.DEFAULT, shared=None, offline=False, n_opt=12000, n_eval=24000):
     suggestions = {str(T): {k: res[(T, "n", i0)] for k, (i0, _) in plan_w.items()} for T in targets}
     variants = {str(T): {k: (res[(T, "d", i1)] if i1 is not None else res[(T, "n", i0)]) for k, (i0, i1) in plan_w.items()}
                 for T in targets}
+    # nie schlechter als erlaubte Lösungen aus kleineren Fenstern bzw. ohne fragliche (Suche ist eine Heuristik)
+    suggestions, variants, n_fix = CONS.consistent(suggestions, variants)
+    print(f"NBA {user}: {n_fix} Vorschläge durch bessere erlaubte Lösungen ersetzt", flush=True)
 
     # Perfect Run (gleicher Planer wie Fußball, NBA-Abstand und Nächte nach US-Datum)
     start_stage, start_lives = (cur["level"] + 1, remaining) if (cur and remaining > 0) else (1, MAX_LINEUPS)
