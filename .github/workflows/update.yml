@@ -23,7 +23,11 @@ jobs:
     env:
       SORARE_API_KEY: ${{ secrets.SORARE_API_KEY }}   # optional, macht die Abfragen ca. 10x schneller
     steps:
+      # Immer den neuesten Stand von main holen: Ein Lauf, der hinter einem anderen wartet, hätte sonst den Stand von
+      # dem Moment, in dem er angestoßen wurde (ohne die Daten des Laufs davor) -> Konflikt beim Sichern (01.12.).
       - uses: actions/checkout@v6
+        with:
+          ref: main
 
       - uses: actions/setup-python@v6
         with:
@@ -61,7 +65,8 @@ jobs:
             echo "Keine neuen Daten"
           else
             git commit -q -m "Daten $(date -u +%Y-%m-%dT%H:%MZ)"
-            git pull --rebase -q
+            # Überschneiden sich trotzdem Daten-Dateien: bei Konflikten die Werte dieses (neueren) Laufs nehmen
+            git pull --rebase -X theirs -q
             git push -q
           fi
 
