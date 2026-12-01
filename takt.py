@@ -24,9 +24,13 @@ def kickoffs():
     out = set()
     for f in glob.glob("data/users/*/output/result.json") + glob.glob("data/users/*/nba/output/result.json"):
         try:
-            for it in json.load(open(f)).get("items", []):
-                if it.get("date"):
-                    out.add(dt.datetime.fromisoformat(it["date"].replace("Z", "+00:00")))
+            r = json.load(open(f))
+            # kommende Spiele (items) und Spiele der gesetzten/laufenden Aufstellungen (auch schon begonnene)
+            dates = [it.get("date") for it in r.get("items", [])]
+            dates += [pl.get("date") for lu in r.get("my_lineups", []) for pl in lu.get("players", [])]
+            for d in dates:
+                if d:
+                    out.add(dt.datetime.fromisoformat(d.replace("Z", "+00:00")))
         except Exception as e:  # ein kaputtes Ergebnis darf den Takt nie verhindern
             print(f"Takt: {f} nicht lesbar ({e!r})", file=sys.stderr)
     return sorted(out)
