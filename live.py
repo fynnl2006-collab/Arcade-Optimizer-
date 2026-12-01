@@ -693,7 +693,7 @@ def run(n_opt=15000, n_eval=30000, targets=None, offline=False, user=USER, share
     item_index = {(it["player"], it["game"]): j for j, it in enumerate(items)}
     live_proj = RUN.projections(games)  # für Spieler in Spielen, die schon laufen
     rng_live = np.random.default_rng(7)
-    my_lineups, oks = [], []
+    my_lineups, oks, oks_d = [], [], []
     for lu in lineups:
         if lu["aasmState"] in ("FAILED", "CANCELLED"):
             continue
@@ -721,17 +721,22 @@ def run(n_opt=15000, n_eval=30000, targets=None, offline=False, user=USER, share
                     entry["live"] = round(1 - rf, 2)
             cards_l.append(entry)
         need = T - fixed
+        # zweite Rechnung „fragliche als fit“ (gleiche Szenarien, nur fragliche Spieler mit vollen Werten) für den Regler
+        n_ev = raw_eval.shape[0]
+        live_tot = np.zeros(n_ev)
+        for pj, rf, m in live:
+            live_tot += RUN.remaining_samples(pj, rf, n_ev, rng_live, RUN.FOOTBALL_CV) * m
         if open_idx or live:
-            tot = np.zeros(raw_eval.shape[0])
+            tot, tot_d = live_tot.copy(), live_tot.copy()
             for j, m in zip(open_idx, open_mult):
                 tot += raw_eval[:, j] * m
-            for pj, rf, m in live:
-                tot += RUN.remaining_samples(pj, rf, raw_eval.shape[0], rng_live, RUN.FOOTBALL_CV) * m
-            ok = tot >= need
+                tot_d += raw_eval_d[:, j] * m
+            ok, ok_d = tot >= need, tot_d >= need
         else:
-            ok = np.full(raw_eval.shape[0], fixed >= T)
-        p = float(np.mean(ok))
+            ok = ok_d = np.full(n_ev, fixed >= T)
+        p, p_fit = float(np.mean(ok)), float(np.mean(ok_d))
         oks.append(ok)
+        oks_d.append(ok_d)
         max_possible = fixed + sum(M.MAX_SCORE * m for m in open_mult) + sum(M.MAX_SCORE * m for _, _, m in live)
         # „updatable“ der API gilt für den (anonymen) Abrufer und ist immer falsch -> selbst bestimmen:
         # änderbar, solange das erste Spiel der Aufstellung noch nicht begonnen hat (laut Fynn bis ca. 1 Min. vorher)
@@ -740,7 +745,7 @@ def run(n_opt=15000, n_eval=30000, targets=None, offline=False, user=USER, share
         editable = bool(first and first > ts)
         entry_lu = {"id": lu["id"], "state": lu["aasmState"], "updatable": editable, "target": T,
                     "first": first.isoformat() if first else None,
-                    "points": round(fixed, 2), "need": round(max(need, 0), 2), "p": round(p, 4),
+                    "points": round(fixed, 2), "need": round(max(need, 0), 2), "p": round(p, 4), "p_fit": round(p_fit, 4),
                     "impossible": max_possible < T, "players": cards_l, "running": missing, "swaps": []}
         # Tauschvorschläge nur, wenn noch änderbar und alle Spieler noch offen
         if editable and len(open_idx) == 5:
@@ -817,6 +822,7 @@ def run(n_opt=15000, n_eval=30000, targets=None, offline=False, user=USER, share
         "items": [{k: v for k, v in it.items() if k not in ("team", "opponent")} for it in items],
         "suggestions": suggestions, "suggestions_with_doubtful": variants,
         "my_lineups": my_lineups, "my_any": round(float(np.mean(np.any(oks, axis=0))), 4) if oks else None,
+        "my_any_fit": round(float(np.mean(np.any(oks_d, axis=0))), 4) if oks_d else None,
         "notifications": old_notes[-50:],
         "days": [str(d) for d in days], "matchups": matchups, "perfect": perfect,
     }
