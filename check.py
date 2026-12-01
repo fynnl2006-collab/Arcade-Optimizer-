@@ -189,6 +189,31 @@ def check_result(sport, slug, r):
                 if a is not None and b is not None and a + TOL < b:
                     rep.err(f"{vname}, {k}: Ziel {lo} {a} < höheres Ziel {hi} {b}")
 
+    # Perfect Run: Chancen 0–1, mehr Zeit nie schlechter, höhere Ziel-Stufe nie besser, mehr Aufstellungen nie schlechter
+    pr = r.get("perfect") or {}
+    plans = pr.get("plans") or {}
+    by_stage = defaultdict(dict)
+    for key, pl in plans.items():
+        rep.checked["Perfect-Run-Pläne"] += 1
+        stage, day = key.split("_", 1)
+        if not 0 <= pl.get("p", 0) <= 1:
+            rep.err(f"Perfect Run {key}: Chance {pl.get('p')}")
+        by_stage[int(stage)][day] = pl.get("p", 0)
+    for stage, ps in by_stage.items():
+        days = sorted(ps)
+        for d0, d1 in zip(days, days[1:]):
+            if ps[d1] + TOL_SET < ps[d0]:
+                rep.err(f"Perfect Run Stufe {stage}: bis {d1} {ps[d1]} < bis {d0} {ps[d0]}")
+    stages = sorted(by_stage)
+    for s0, s1 in zip(stages, stages[1:]):
+        for d in by_stage[s0]:
+            if d in by_stage[s1] and by_stage[s1][d] > by_stage[s0][d] + TOL_SET:
+                rep.err(f"Perfect Run bis {d}: Stufe {s1} {by_stage[s1][d]} > Stufe {s0} {by_stage[s0][d]}")
+    for key, x in (pr.get("lu") or {}).items():
+        pa = x.get("pa") or []
+        if any(b + TOL < a for a, b in zip(pa, pa[1:])):
+            rep.err(f"Perfect Run Abschnitt {key}: „mindestens eine“ sinkt mit mehr Aufstellungen {pa}")
+
     # Gesetzte Aufstellungen
     if my:
         ps = [l["p"] for l in my]
