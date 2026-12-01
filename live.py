@@ -234,7 +234,13 @@ def simulate_hybrid(models, items, n_scen, seed, doubtful_fit=False):
             # "als fit einplanen": wie ein Stammspieler – die Verletzungspause soll die Form-Gruppe nicht drücken
             gg = "stamm"
         factor = 1.0 if fit else it.get("pp_factor", 1.0)
-        pp = m.p_play.get((it["pos"], gg), 0.7) * factor
+        # Annahme (Fynn, 01.12.): Bis die Startelf bekannt ist, gilt jeder Spieler als Starter – wer nicht startet,
+        # wird vor der Sperre ausgetauscht. Ausnahme: Wer zuletzt selten/nie gespielt hat (Ersatztorhüter usw.),
+        # behält die gemessene Einsatzchance – sonst würden Bankspieler vorgeschlagen, die man fast immer tauschen
+        # müsste. Verletzte, fragliche und „spielt nicht“ behalten ihren Faktor (Regler „fraglich“). Nach der
+        # Bekanntgabe (Modell „grade“) zählt die echte Startelf.
+        assume = it["avail"] == "form" and gg not in ("selten", "nie")
+        pp = (1.0 if assume else m.p_play.get((it["pos"], gg), 0.7)) * factor
         u = norm.cdf(m.rho * z[:, kidx[(it["game"], it["team"])]] + np.sqrt(1 - m.rho ** 2) * rng.standard_normal(n_scen))
         plays = rng.random(n_scen) < pp
         rat = m.ratio_dist(it["pos"], gg, it["proj"])

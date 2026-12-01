@@ -461,7 +461,11 @@ def build_items(model, games, cards, injuries, scheduled_only=True):
                   "avail": "nba", "b2b": model.is_b2b(team, gd), **f5,
                   "bonus": c0["bonus"], "edition": c0["edition"], "n_cards": len(cards[slug]),
                   "cards": [{"slug": c["card"], "ed": c["edition"], "b": c["bonus"]} for c in cards[slug]]}
-            it["pp"] = model.pp(it["k5"], it["n5"], proj)
+            # Annahme (Fynn, 01.12.): Wer zuletzt regelmäßig gespielt hat (3 der letzten 5) und eine Sorare-Prognose hat,
+            # spielt – Ausfälle prüft man vor der Sperre. Prognose 0 heißt bei Sorare meist „spielt nicht“, und wer
+            # zuletzt kaum gespielt hat, behält die gemessene Einsatzchance. Verletzungen unten.
+            regular = it["n5"] < 3 or it["k5"] >= 3
+            it["pp"] = 1.0 if proj > 0 and regular else model.pp(it["k5"], it["n5"], proj)
             inj = injuries.get(slug) or []
             if inj:
                 # expectedEndDate = Ende des US-Tages, bis zu dem er fehlt. Spiele danach: Rückkehr erwartet, aber
@@ -480,7 +484,7 @@ def build_items(model, games, cards, injuries, scheduled_only=True):
                     it["pp"] *= INJ_FACTOR.get(st_, 0.6)
             # Schalter „fragliche als fit“: wie ein Stammspieler mit normaler Prognose (Verletzung drückt die Prognose)
             it["proj_fit"] = max(proj, it["avg5"] or 0.0)
-            it["pp_fit"] = model.pp(5, 5, it["proj_fit"])
+            it["pp_fit"] = 1.0 if it["proj_fit"] > 0 else model.pp(5, 5, it["proj_fit"])
             it["pm"] = model.blend(proj, it["avgS"], it["nS"])
             it["pm_fit"] = model.blend(it["proj_fit"], it["avgS"], it["nS"])
             items.append(it)
