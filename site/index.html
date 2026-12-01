@@ -799,6 +799,7 @@ $("sport").onclick=e=>{const b=e.target.closest("button");if(!b||b.dataset.s===S
   const u=(D&&D.user&&D.user.slug)||store.get("user","");S.sport=b.dataset.s;store.set("sport",S.sport);D=null;renderSport();loadUser(u)};
 $("lang").onclick=()=>{S.lang=S.lang==="de"?"en":"de";store.set("lang",S.lang);if(D&&!document.body.classList.contains("nouser"))render();else showLogin($("login-msg").textContent,null)};
 loadUser(new URLSearchParams(location.search).get("u")||store.get("user",""));
+window.__setopt={get D(){return D},S,render};  // nur für automatische Tests (Seite gegen Daten)
 }
 </script>
 </body>

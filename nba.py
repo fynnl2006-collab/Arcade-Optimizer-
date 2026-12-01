@@ -625,6 +625,10 @@ def run(user=U.DEFAULT, shared=None, offline=False, n_opt=12000, n_eval=24000):
     raw_opt, raw_eval = simulate(model, items, n_opt, 21), simulate(model, items, n_eval, 22)
     raw_opt_d = simulate(model, items, n_opt, 21, True, base=raw_opt)
     raw_eval_d = simulate(model, items, n_eval, 22, True, base=raw_eval)
+    if os.environ.get("SETOPT_EVAL_DUMP"):  # nur zum Prüfen (check): Bewertungs-Szenarien speichern, Rechnung läuft weiter
+        import pickle
+        with open(os.environ["SETOPT_EVAL_DUMP"], "wb") as f:
+            pickle.dump({"items": items, "raw_eval": raw_eval, "raw_eval_d": raw_eval_d}, f)
     for j, it in enumerate(items):
         col = raw_eval[:, j] * (1 + bonus[j])
         it.update({"mean": round(float(col.mean()), 1), "p10": round(float(np.quantile(col, 0.1)), 1),

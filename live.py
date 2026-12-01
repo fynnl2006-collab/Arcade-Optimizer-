@@ -571,6 +571,10 @@ def run(n_opt=15000, n_eval=30000, targets=None, offline=False, user=USER, share
     # Variante "fragliche Spieler einplanen": gleiche Szenarien, fragliche Spieler gelten als fit
     raw_opt_d = simulate_hybrid(models, items, n_opt, seed=11, doubtful_fit=True)
     raw_eval_d = simulate_hybrid(models, items, n_eval, seed=12, doubtful_fit=True)
+    if os.environ.get("SETOPT_EVAL_DUMP"):  # nur zum Prüfen (check): Bewertungs-Szenarien speichern, Rechnung läuft weiter
+        import pickle
+        with open(os.environ["SETOPT_EVAL_DUMP"], "wb") as f:
+            pickle.dump({"items": items, "raw_eval": raw_eval, "raw_eval_d": raw_eval_d}, f)
     counted_eval = raw_eval * (1 + bonus)[None, :]
     for j, it in enumerate(items):
         it["mean"] = round(float(counted_eval[:, j].mean()), 1)

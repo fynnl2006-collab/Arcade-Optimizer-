@@ -64,6 +64,11 @@ jobs:
       - name: Seiten-Daten erzeugen
         run: python export_page.py
 
+      # Prüft alle Ergebnisse auf Widersprüche und Regelverstöße (check.py); Fehler stehen im Protokoll, der Lauf geht weiter
+      - name: Selbstprüfung
+        run: python check.py
+        continue-on-error: true
+
       - name: Daten sichern
         run: |
           git config user.name "github-actions[bot]"
