@@ -2,3 +2,4 @@
 # Neue Zeile hinzufügen = ab dem nächsten Lauf (ca. stündlich) mitgerechnet. Zeile löschen = nicht mehr gerechnet.
 schattus
 grizouistderbeste
+newmagic22
