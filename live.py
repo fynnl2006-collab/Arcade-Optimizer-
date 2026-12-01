@@ -603,18 +603,23 @@ def run(n_opt=15000, n_eval=30000, targets=None, offline=False, user=USER, share
     # Stufenziele
     if targets is None:
         targets = sorted({s["target"] for s in steps})
+    # Fokus: aktuelle Stufe, solange man dort noch etwas stellen oder ändern kann – freie Leben plus gesetzte,
+    # noch nicht gestartete Aufstellungen (die lassen sich bis zum ersten Spiel ändern; Fynn 01.12.).
     remaining = cur["remainingLineupsCount"] if cur else 0
-    if cur and remaining > 0:
+    n_edit = sum(1 for lu in lineups if lu["aasmState"] not in RUN.DONE_STATES and not RUN.lineup_started(lu, ts))
+    open_lives = remaining + n_edit if cur else 0
+    if cur and open_lives > 0:
         focus_target = cur["target"]
-        focus_note = {"key": "focus_current", "level": cur["level"] + 1, "lives": remaining}
+        focus_note = {"key": "focus_current", "level": cur["level"] + 1, "lives": open_lives, "free": remaining,
+                      "edit": n_edit}
     else:
         focus_target = steps[0]["target"]
         focus_note = {"key": "focus_after_reset", "level": 1}
 
-    # Wenn auf der aktuellen Stufe keine Leben mehr frei sind, können neue Aufstellungen erst nach dem
-    # letzten Spiel der laufenden Aufstellungen gestellt werden -> frühere Spiele nicht vorschlagen.
+    # Kann man auf der aktuellen Stufe nichts mehr stellen oder ändern, gehen neue Aufstellungen erst nach dem
+    # letzten Spiel der laufenden Aufstellungen -> frühere Spiele nicht vorschlagen.
     earliest = ts
-    if remaining == 0:
+    if open_lives == 0:
         last = [M.parse_date(a["game"]["date"]) for lu in lineups if lu["aasmState"] not in ("FAILED", "CANCELLED")
                 for a in lu["taskAppearances"] if a.get("game")]
         if last:
@@ -639,7 +644,7 @@ def run(n_opt=15000, n_eval=30000, targets=None, offline=False, user=USER, share
     # Perfect Run: Plan über mehrere Stufen (perfect_run.py). Start = aktuelle Stufe mit freien Leben,
     # ohne freie Leben = Neustart auf Stufe 1 (wie der Fokus oben).
     order = sorted(steps, key=lambda st: st["level"])
-    start_stage, start_lives = (cur["level"] + 1, remaining) if (cur and remaining > 0) else (1, MAX_LINEUPS)
+    start_stage, start_lives = (cur["level"] + 1, open_lives) if (cur and open_lives > 0) else (1, MAX_LINEUPS)
     pr_ctx = {"items": items, "it_dt": it_dt, "card_free": card_free, "raw_opt": raw_opt, "raw_eval": raw_eval,
               "st_opt": st_opt, "st_eval": st_eval, "bonus": bonus, "n_opt": n_opt, "n_eval": n_eval,
               "suggest": suggest, "gap": NEXT_STEP_GAP, "berlin": berlin, "targets": [st["target"] for st in order],

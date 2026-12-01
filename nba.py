@@ -210,11 +210,14 @@ def col_stats(raw):
 
 
 # ---------------------------------------------------------------- Optimierer mit Sterne-Grenze
-def optimize(raw, bonus, items, target, card_free, stats, cap=STAR_CAP, pool_size=40, rounds=6, prev_any=None, pair_k=12):
+def optimize(raw, bonus, items, target, card_free, stats, cap=STAR_CAP, pool_size=40, rounds=6, prev_any=None, pair_k=12,
+             extra=None):
     """Lokale Suche: 5 Plätze ohne Positionen, jeder Spieler höchstens einmal, nur Spieler-Spiele mit freier
     Karte, Summe der Sterne <= cap. Wegen der Grenze auch Doppeltausch (z. B. einen teuren Star rein und einen
     billigen Spieler dazu). Doppeltausche werden erst grob (Punkteschnitt, gute Tage) vorsortiert, dann genau
-    gerechnet. Ziel: Chance, dass diese Aufstellung (oder eine frühere, prev_any) das Ziel schafft."""
+    gerechnet. Ziel: Chance, dass diese Aufstellung (oder eine frühere, prev_any) das Ziel schafft.
+    extra: weitere Startlösungen (Listen mit 5 Spieler-Spiel-Nummern), z. B. die gesetzten, noch änderbaren
+    Aufstellungen – das Ergebnis ist dann mindestens so gut wie jede davon (sofern im Fenster erlaubt)."""
     mean_c = stats[0] * (1 + bonus)
     q85 = stats[1] * (1 + bonus)
     stars = np.array([it["stars"] for it in items], dtype=float)
@@ -225,6 +228,11 @@ def optimize(raw, bonus, items, target, card_free, stats, cap=STAR_CAP, pool_siz
     pool = sorted(avail, key=lambda i: -mean_c[i])[:pool_size]
     for metric in (q85, value):
         pool += [i for i in sorted(avail, key=lambda i: -metric[i])[:pool_size // 2] if i not in pool]
+    avail_set = set(avail)
+    extra = [list(e) for e in (extra or []) if len(e) == 5 and set(e) <= avail_set
+             and len({items[i]["player"] for i in e}) == 5 and sum(stars[i] for i in e) <= cap + 1e-9]
+    for e in extra:
+        pool += [i for i in e if i not in pool]
     pos = {i: k for k, i in enumerate(pool)}
     C = raw[:, pool] * (1 + bonus[pool])[None, :]
     n = raw.shape[0]
@@ -249,7 +257,7 @@ def optimize(raw, bonus, items, target, card_free, stats, cap=STAR_CAP, pool_siz
         return float(np.mean(pa[:, 0] | (C[:, [pos[i] for i in lu]].sum(1) >= target)))
 
     best = (None, -1.0)
-    starts = [s for s in (greedy(mean_c), greedy(q85), greedy(value)) if s]
+    starts = [s for s in (greedy(mean_c), greedy(q85), greedy(value)) if s] + extra
     for lu in [s for k, s in enumerate(starts) if s not in starts[:k]]:
         p = chance(lu)
         for _ in range(rounds):
@@ -321,7 +329,7 @@ def alternatives(raw_eval, bonus, items, idx, target, card_free, stats, k=2):
     return res
 
 
-def suggest(raw_opt, raw_eval, st_opt, st_eval, bonus, items, T, sugg_free, n_opt, n_eval, with_alts=True):
+def suggest(raw_opt, raw_eval, st_opt, st_eval, bonus, items, T, sugg_free, n_opt, n_eval, with_alts=True, extra=None):
     """Bis zu 4 Aufstellungen für Ziel T (2.–4. maximieren „mindestens eine schafft es“) – Format wie live.suggest.
     Mehrere Karten desselben Spielers: jede Aufstellung bekommt eine eigene Kopie (beste Edition zuerst)."""
     free = dict(sugg_free)
@@ -331,7 +339,7 @@ def suggest(raw_opt, raw_eval, st_opt, st_eval, bonus, items, T, sugg_free, n_op
     for _ in range(MAX_LINEUPS):
         b_eff = np.array([it["free_cards"][min(used[(it["player"], it["game"])], len(it["free_cards"]) - 1)]["b"]
                           for it in items], dtype=np.float32)
-        lu = optimize(raw_opt, b_eff, items, T, free, st_opt, prev_any=any_opt)
+        lu = optimize(raw_opt, b_eff, items, T, free, st_opt, prev_any=any_opt, extra=extra)
         if lu is None:
             break
         idx = lu["idx"]
@@ -365,7 +373,8 @@ def _sugg_job(job):
     usable = c["sets"][fi]
     free = {k: (v if k in usable else 0) for k, v in c["card_free"].items()}
     a = c["d"] if var == "d" else c["n"]
-    return job, suggest(a[0], a[1], a[2], a[3], c["bonus"], c["items"], T, free, c["n_opt"], c["n_eval"])
+    return job, suggest(a[0], a[1], a[2], a[3], c["bonus"], c["items"], T, free, c["n_opt"], c["n_eval"],
+                        extra=c.get("extra"))
 
 
 def all_suggestions(ctx, jobs):
@@ -643,15 +652,27 @@ def run(user=U.DEFAULT, shared=None, offline=False, n_opt=12000, n_eval=24000):
         card_free[key] = 0 if it.get("out") else len(it["cards"]) - len(used_cards[key] & {c["slug"] for c in it["cards"]})
     doubtful_keys = {(it["player"], it["game"]) for it in items if it.get("doubtful")}
 
-    # Fokus: aktuelle Stufe mit freien Leben, sonst Neustart nach dem letzten laufenden Spiel
+    # Fokus: aktuelle Stufe, solange man dort noch etwas stellen oder ändern kann – freie Leben plus gesetzte,
+    # noch nicht gestartete Aufstellungen (die lassen sich bis zum ersten Spiel ändern; Fynn 01.12.: „gesetzte
+    # Aufstellung 23 %, bestes Team 13 %“ – vorher galten die Vorschläge dann schon dem Neustart).
+    # Sonst Neustart nach dem letzten Spiel der laufenden Aufstellungen.
     targets = [s["target"] for s in steps] or TARGETS
     remaining = cur["remainingLineupsCount"] if cur else 0
-    if cur and remaining > 0:
-        focus_target, focus = cur["target"], {"key": "focus_current", "level": cur["level"] + 1, "lives": remaining}
+    idx_of = {(it["player"], it["game"]): j for j, it in enumerate(items)}
+    editable = [lu for lu in lineups if lu["aasmState"] not in RUN.DONE_STATES and not RUN.lineup_started(lu, ts)]
+    edit_starts = []
+    for lu in editable:  # als Startlösungen für die Suche -> Vorschlag nie schlechter als eine gesetzte Aufstellung
+        js = [idx_of.get((a["anyPlayer"]["slug"], (a.get("game") or {}).get("id"))) for a in lu["taskAppearances"]]
+        if len(js) == 5 and None not in js:
+            edit_starts.append(js)
+    open_lives = remaining + len(editable) if cur else 0
+    if cur and open_lives > 0:
+        focus_target, focus = cur["target"], {"key": "focus_current", "level": cur["level"] + 1, "lives": open_lives,
+                                              "free": remaining, "edit": len(editable)}
     else:
         focus_target, focus = steps[0]["target"], {"key": "focus_after_reset", "level": 1}
     earliest = ts
-    if cur and remaining == 0:
+    if cur and open_lives == 0:
         last = [ND.parse(a["game"]["date"]) for lu in lineups if lu["aasmState"] not in ("FAILED", "CANCELLED")
                 for a in lu["taskAppearances"] if a.get("game")]
         if last:
@@ -683,7 +704,7 @@ def run(user=U.DEFAULT, shared=None, offline=False, n_opt=12000, n_eval=24000):
     t_s = time.time()
     res = all_suggestions({"sets": sets, "card_free": card_free, "items": items, "bonus": bonus, "n_opt": n_opt,
                            "n_eval": n_eval, "n": (raw_opt, raw_eval, st_opt, st_eval),
-                           "d": (raw_opt_d, raw_eval_d, st_opt_d, st_eval_d)}, jobs)
+                           "d": (raw_opt_d, raw_eval_d, st_opt_d, st_eval_d), "extra": edit_starts}, jobs)
     print(f"NBA {user}: {len(items)} Spieler-Spiele, {len(windows)} Fenster, {len(jobs)} Vorschlags-Rechnungen "
           f"in {time.time() - t_s:.0f} s", flush=True)
     suggestions = {str(T): {k: res[(T, "n", i0)] for k, (i0, _) in plan_w.items()} for T in targets}
@@ -694,7 +715,7 @@ def run(user=U.DEFAULT, shared=None, offline=False, n_opt=12000, n_eval=24000):
     print(f"NBA {user}: {n_fix} Vorschläge durch bessere erlaubte Lösungen ersetzt", flush=True)
 
     # Perfect Run (gleicher Planer wie Fußball, NBA-Abstand und Nächte nach US-Datum)
-    start_stage, start_lives = (cur["level"] + 1, remaining) if (cur and remaining > 0) else (1, MAX_LINEUPS)
+    start_stage, start_lives = (cur["level"] + 1, open_lives) if (cur and open_lives > 0) else (1, MAX_LINEUPS)
     try:
         perfect = perfect_run.plan({"items": items, "it_dt": it_dt, "card_free": card_free, "raw_opt": raw_opt,
                                     "raw_eval": raw_eval, "st_opt": st_opt, "st_eval": st_eval, "bonus": bonus,
