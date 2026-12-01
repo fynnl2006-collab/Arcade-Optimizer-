@@ -1,28 +1,36 @@
 # Rechnet die Set-Aufstellungen regelmäßig neu und veröffentlicht die Seite über GitHub Pages.
 # Läuft komplett bei GitHub (für öffentliche Repos kostenlos) – ohne Claude.
+# Takt (seit 01.12.): Jeder Lauf stößt am Ende selbst den nächsten an (Job „weiter“, Wartezeit aus takt.py:
+# rund um Spiele alle 20 Minuten, sonst stündlich). Der Zeitplan unten ist nur die Reserve, falls die Kette abreißt –
+# GitHub startet geplante Läufe oft stark verspätet oder gar nicht.
 name: Set-Optimierer aktualisieren
 
 on:
   schedule:
-    - cron: "7,37 * * * *"   # alle 30 Minuten, auch nachts (NBA-Spiele laufen 1–7 Uhr deutscher Zeit)
+    - cron: "23 * * * *"     # Reserve: stündlich
   workflow_dispatch:             # von Hand starten: Actions -> "Set-Optimierer aktualisieren" -> Run workflow
 
 permissions:
   contents: write   # Daten (Spiele, Schnappschüsse, Protokoll) zurück ins Repo schreiben
   pages: write
   id-token: write
-
-concurrency:
-  group: set-optimierer
-  cancel-in-progress: false   # Läufe nacheinander, nie gleichzeitig
+  actions: write    # Job „weiter“ stößt den nächsten Lauf an
 
 jobs:
   update:
     runs-on: ubuntu-latest
     timeout-minutes: 55
+    concurrency:      # Rechnen nacheinander, nie gleichzeitig (nur dieser Job – das Warten in „weiter“ blockiert nichts)
+      group: set-optimierer
+      cancel-in-progress: false
+    outputs:
+      wait: ${{ steps.takt.outputs.wait }}
     env:
       SORARE_API_KEY: ${{ secrets.SORARE_API_KEY }}   # optional, macht die Abfragen ca. 10x schneller
     steps:
+      - name: Startzeit merken
+        run: echo "T0=$(date +%s)" >> "$GITHUB_ENV"
+
       # Immer den neuesten Stand von main holen: Ein Lauf, der hinter einem anderen wartet, hätte sonst den Stand von
       # dem Moment, in dem er angestoßen wurde (ohne die Daten des Laufs davor) -> Konflikt beim Sichern (01.12.).
       - uses: actions/checkout@v6
@@ -93,6 +101,11 @@ jobs:
             done
           done
 
+      - name: Takt bestimmen
+        id: takt
+        if: always()
+        run: python takt.py >> "$GITHUB_OUTPUT"
+
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
@@ -100,9 +113,39 @@ jobs:
   deploy:
     needs: update
     runs-on: ubuntu-latest
+    concurrency:
+      group: set-optimierer-pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  # Nächsten Lauf anstoßen (Läufe per workflow_dispatch mit GITHUB_TOKEN erlaubt GitHub ausdrücklich).
+  # Läuft auch, wenn Rechnen/Veröffentlichen fehlgeschlagen ist, damit die Kette nicht abreißt.
+  weiter:
+    needs: [update, deploy]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Warten und nächsten Lauf anstoßen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WAIT: ${{ needs.update.outputs.wait || '600' }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          echo "Warte $WAIT Sekunden"
+          sleep "$WAIT"
+          # Nur anstoßen, wenn seitdem kein neuerer Lauf gestartet wurde (Zeitplan, von Hand) – sonst gäbe es zwei Ketten
+          me=$(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq .created_at)
+          newer=$(gh api "repos/$REPO/actions/workflows/update.yml/runs?per_page=20" --jq "[.workflow_runs[] | select(.created_at > \"$me\")] | length")
+          if [ "$newer" = "0" ]; then
+            gh api -X POST "repos/$REPO/actions/workflows/update.yml/dispatches" -f ref=main
+            echo "Nächster Lauf angestoßen"
+          else
+            echo "Es gibt schon einen neueren Lauf ($newer) – der übernimmt den Takt"
+          fi
