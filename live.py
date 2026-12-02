@@ -116,12 +116,15 @@ def fetch_upcoming(days=WINDOW_DAYS):
 
 
 Q_STATUS = '''query($s:[String!]){ players(slugs:$s){ slug ... on Player { playingStatus
-  activeInjuries { kind expectedEndDate } } } }'''
+  activeInjuries { kind expectedEndDate }
+  activeSuspensions { competition { slug name } endDate matches reason } } } }'''
 
 
-def fetch_status(slugs, batch=90):
-    """Verletzungen und Spielstatus aus der Sorare-API (erlaubt, kostenlos). 90 Spieler je Abfrage
-    (Komplexitätsgrenze 500)."""
+def fetch_status(slugs, batch=None):
+    """Verletzungen, Sperren und Spielstatus aus der Sorare-API (erlaubt, kostenlos). Mit Key 90 Spieler je Abfrage,
+    ohne Key 40 (Komplexitätsgrenze 500). Sperren seit 02.12. (Fynn: „Kimmich ist rot gesperrt und wird mir fürs
+    Wochenende vorgeschlagen“): je Sperre Wettbewerb, voraussichtliches Ende, Anzahl Spiele."""
+    batch = batch or (90 if sorare.APIKEY else 40)
     out = {}
     slugs = sorted(slugs)
     for k in range(0, len(slugs), batch):
@@ -129,7 +132,12 @@ def fetch_status(slugs, batch=90):
         for p in d["players"]:
             if p and p.get("slug"):
                 out[p["slug"]] = {"status": p.get("playingStatus"),
-                                  "injuries": p.get("activeInjuries") or []}
+                                  "injuries": p.get("activeInjuries") or [],
+                                  "suspensions": [{"comp": (x.get("competition") or {}).get("slug"),
+                                                   "comp_name": (x.get("competition") or {}).get("name"),
+                                                   "end": x.get("endDate"), "matches": x.get("matches"),
+                                                   "reason": x.get("reason")}
+                                                  for x in (p.get("activeSuspensions") or [])]}
     return out
 
 
@@ -363,6 +371,10 @@ def alternatives(raw_eval, bonus, items, lu, target, card_free, stats, k=2):
 # ---------------------------------------------------------------- Erklärungen (Schlüssel + Werte, Sprache macht die Seite)
 def explain(it, defense):
     reasons = []
+    if it.get("suspension"):
+        sp = it["suspension"]
+        return [{"key": "suspended" if sp.get("until") else "suspended_open", "comp": sp["comp"], "until": sp.get("until"),
+                 "matches": sp.get("matches")}]
     if it.get("injury"):
         key = "doubtful" if it.get("doubtful") else "injured"
         return [{"key": key, "kind": it["injury"]["kind"], "until": it["injury"]["until"]}]
@@ -549,7 +561,16 @@ def run(n_opt=15000, n_eval=30000, targets=None, offline=False, user=USER, share
         gdate = M.parse_date(it["date"])
         inj = [i for i in st.get("injuries", [])
                if not i.get("expectedEndDate") or M.parse_date(i["expectedEndDate"]) >= gdate - dt.timedelta(days=1)]
-        if inj:
+        # Sperre: gilt nur im gesperrten Wettbewerb, bis zum voraussichtlichen Ende (Ende-Tag sicherheitshalber
+        # noch mitgezählt; ohne Ende-Datum: alle Spiele dieses Wettbewerbs) -> nie vorschlagen
+        sus = [x for x in st.get("suspensions", []) if x.get("comp") == it.get("competition")
+               and (not x.get("end") or gdate < M.parse_date(x["end"]) + dt.timedelta(days=1))]
+        if sus:
+            it["suspension"] = {"comp": sus[0].get("comp_name") or sus[0].get("comp"), "until": sus[0].get("end"),
+                                "matches": sus[0].get("matches")}
+            it["out"] = True
+            it["pp_factor"] = 0.0
+        if inj and not sus:
             end = inj[0].get("expectedEndDate")
             it["injury"] = {"kind": inj[0].get("kind"), "until": end}
             if end and M.parse_date(end) <= gdate + dt.timedelta(days=7):
@@ -812,7 +833,12 @@ def run(n_opt=15000, n_eval=30000, targets=None, offline=False, user=USER, share
         if key not in watch:
             continue
         old = prev_map.get(key)
-        if it.get("injury"):
+        if it.get("suspension"):
+            sp = it["suspension"]
+            notes.append({"key": "note_suspended" if sp.get("until") else "note_suspended_open", "player": it["name"],
+                          "match": it["match"], "date": it["date"], "comp": sp["comp"], "until": sp.get("until"),
+                          "lineup": watch[key]})
+        elif it.get("injury"):
             notes.append({"key": "note_doubtful" if it.get("doubtful") else "note_injured", "player": it["name"], "match": it["match"], "date": it["date"],
                           "kind": it["injury"]["kind"], "until": it["injury"]["until"], "lineup": watch[key]})
         elif it["avail"] == "grade" and it["grade"] not in ("A", "B", "C", "D", "E"):

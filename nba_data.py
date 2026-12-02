@@ -26,7 +26,8 @@ Q_CARDS = '''query($u:String!,$after:String){ user(slug:$u){ cards(first: 40, af
   nodes { slug cardSet { slug } skinEdition { bonus skinName variantName } anyPositions
           anyPlayer { slug displayName ... on NBAPlayer { gameplayTierStars(gameMode: SET) } } }
   pageInfo { hasNextPage endCursor } } } }'''
-Q_INJ = '''query($s:[String!]){ players(slugs:$s){ slug ... on NBAPlayer { activeInjuries { status kind details expectedEndDate } } } }'''
+Q_INJ = '''query($s:[String!]){ players(slugs:$s){ slug ... on NBAPlayer { activeInjuries { status kind details expectedEndDate }
+  activeSuspensions { endDate matches reason } } } }'''
 
 
 NBA_GAP = 0.42  # NBA-Felder: höchstens 150 Abfragen/Minute, auch mit API-Key

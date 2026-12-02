@@ -55,7 +55,11 @@
   "note_back": "{player}: Rückkehr nach Verletzung erwartet ({kind}), noch unsicher – {match}.",
   "note_injured_open": "{player} ist verletzt ({kind}, Rückkehr offen) – {match}.",
   "note_doubtful_open": "{player} ist fraglich ({kind}) – {match}.",
-  "slot_PL": "Spieler"
+  "slot_PL": "Spieler",
+  "suspended": "Gesperrt ({comp}, {matches} Spiele), voraussichtlich bis {until}.",
+  "suspended_open": "Gesperrt ({comp}).",
+  "note_suspended": "{player} ist gesperrt ({comp}, bis {until}) – {match}.",
+  "note_suspended_open": "{player} ist gesperrt ({comp}) – {match}."
  },
  "en": {
   "starter_confirmed": "Confirmed in the starting XI.",
@@ -113,6 +117,10 @@
   "note_back": "{player}: expected back from injury ({kind}), not certain yet – {match}.",
   "note_injured_open": "{player} is injured ({kind}, return open) – {match}.",
   "note_doubtful_open": "{player} is doubtful ({kind}) – {match}.",
-  "slot_PL": "Player"
+  "slot_PL": "Player",
+  "suspended": "Suspended ({comp}, {matches} games), expected until {until}.",
+  "suspended_open": "Suspended ({comp}).",
+  "note_suspended": "{player} is suspended ({comp}, until {until}) – {match}.",
+  "note_suspended_open": "{player} is suspended ({comp}) – {match}."
  }
 }

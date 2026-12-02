@@ -439,11 +439,14 @@ def fetch_upcoming(days=WINDOW_DAYS):
 
 def fetch_injuries(slugs):
     out, slugs = {}, sorted(slugs)
-    batch = 100 if sorare.APIKEY else 75  # API: höchstens 100 Slugs; ohne Key Komplexität höchstens 500 (90 Spieler = 541)
+    batch = 100 if sorare.APIKEY else 40  # API: höchstens 100 Slugs; ohne Key Komplexität höchstens 500 (50 Spieler = 501)
     for k in range(0, len(slugs), batch):
         for p in ND.q(ND.Q_INJ, {"s": slugs[k:k + batch]})["players"]:
             if p and p.get("slug"):
-                out[p["slug"]] = p.get("activeInjuries") or []
+                # Sperren (seit 02.12.) als eigener Eintrag vorn: Status SUSPENDED, Ende = voraussichtliches Ende
+                sus = [{"status": "SUSPENDED", "kind": x.get("reason") or "Suspension", "expectedEndDate": x.get("endDate"),
+                        "matches": x.get("matches")} for x in (p.get("activeSuspensions") or [])]
+                out[p["slug"]] = sus + (p.get("activeInjuries") or [])
     return out
 
 
@@ -477,7 +480,13 @@ def build_items(model, games, cards, injuries, scheduled_only=True):
             regular = it["n5"] < 3 or it["k5"] >= 3
             it["pp"] = 1.0 if proj > 0 and regular else model.pp(it["k5"], it["n5"], proj)
             inj = injuries.get(slug) or []
-            if inj:
+            sus = [x for x in inj if x.get("status") == "SUSPENDED" and
+                   (not x.get("expectedEndDate") or gd < ND.parse(x["expectedEndDate"]) + dt.timedelta(days=1))]
+            inj = [x for x in inj if x.get("status") != "SUSPENDED"]
+            if sus:  # gesperrt -> nie vorschlagen (Ende-Tag sicherheitshalber mitgezählt)
+                it["suspension"] = {"comp": "NBA", "until": sus[0].get("expectedEndDate"), "matches": sus[0].get("matches")}
+                it["out"], it["pp"] = True, 0.0
+            elif inj:
                 # expectedEndDate = Ende des US-Tages, bis zu dem er fehlt. Spiele danach: Rückkehr erwartet, aber
                 # nicht sicher -> fraglich (Standard: nicht eingeplant). Saison-Aus (OFS) gilt immer.
                 i0 = inj[0]
@@ -530,6 +539,10 @@ def team_stats(games):
 
 
 def explain(it, ts, model):
+    if it.get("suspension"):
+        sp = it["suspension"]
+        return [{"key": "suspended" if sp.get("until") else "suspended_open", "comp": sp["comp"], "until": sp.get("until"),
+                 "matches": sp.get("matches")}]
     if it.get("injury"):
         inj = it["injury"]
         key = "nba_back" if inj.get("back") else "doubtful" if it.get("doubtful") else "injured"
@@ -800,6 +813,13 @@ def run(user=U.DEFAULT, shared=None, offline=False, n_opt=12000, n_eval=24000):
     old_notes = json.load(open(notes_path)) if os.path.exists(notes_path) else []
     seen = {(n["key"], n["player"], n.get("date")) for n in old_notes}
     for it in items:
+        if (it["player"], it["game"]) in watch and it.get("suspension"):
+            sp = it["suspension"]
+            n = {"key": "note_suspended" if sp.get("until") else "note_suspended_open", "player": it["name"],
+                 "match": it["match"], "date": it["date"], "comp": sp["comp"], "until": sp.get("until"), "time": ts.isoformat()}
+            if (n["key"], n["player"], n["date"]) not in seen:
+                old_notes.append(n)
+            continue
         if (it["player"], it["game"]) in watch and it.get("injury"):
             key = "note_back" if it["injury"].get("back") else "note_doubtful" if it.get("doubtful") else "note_injured"
             n = {"key": key if it["injury"]["until"] else key + "_open", "player": it["name"], "match": it["match"],
