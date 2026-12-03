@@ -5,3 +5,4 @@ grizouistderbeste
 newmagic22
 kehwien
 doubletas
+sim-on_sorare  # Anzeigename bei Sorare: Sim.on_sorare
