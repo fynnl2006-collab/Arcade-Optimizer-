@@ -21,6 +21,7 @@ from zoneinfo import ZoneInfo
 import numpy as np
 from scipy.stats import norm
 
+import cards_cache as CC
 import consistency as CONS
 import fetch_games
 import model as M
@@ -57,32 +58,10 @@ def now_utc():
 
 # ---------------------------------------------------------------- Abruf
 def fetch_cards(set_slug, udir, user, max_age_h=24):
-    """Alle Karten des aktiven Sets (einmal pro Tag neu)."""
-    # Abrufzeit steht in der Datei selbst (nicht Datei-Zeitstempel: GitHub setzt den beim Auschecken neu)
-    path = os.path.join(udir, "cards_all.json")
-    cards, fetched = None, 0.0
-    if os.path.exists(path):
-        with open(path) as f:
-            saved = json.load(f)
-        if isinstance(saved, dict):
-            cards, fetched = saved["cards"], dt.datetime.fromisoformat(saved["fetched"]).timestamp()
-        else:  # altes Format: nur Liste
-            cards, fetched = saved, os.path.getmtime(path)
-    fresh = cards is not None and (now_utc().timestamp() - fetched) < max_age_h * 3600
-    # neues Set gestartet, aber noch keine Karte davon gespeichert -> sofort neu laden
-    if fresh and not any((c.get("cardSet") or {}).get("slug") == set_slug for c in cards):
-        fresh = max_age_h >= 10 ** 6  # offline nie neu laden
-    if not fresh:
-        cards, after = [], None
-        while True:
-            d = sorare.query(Q_CARDS, {"u": user, "after": after}, cache=False)
-            c = d["user"]["cards"]
-            cards += c["nodes"]
-            if not c["pageInfo"]["hasNextPage"]:
-                break
-            after = c["pageInfo"]["endCursor"]
-        with open(path, "w") as f:
-            json.dump({"fetched": now_utc().isoformat(), "cards": cards}, f)
+    """Alle Karten des aktiven Sets: voller Abruf einmal pro Tag (bzw. bei neuem Set), dazwischen bei jedem Lauf nur
+    die neu dazugekommenen (cards_cache). Abrufzeit steht in der Datei (GitHub setzt Datei-Zeitstempel neu)."""
+    cards = CC.load(os.path.join(udir, "cards_all.json"), set_slug, user, Q_CARDS,
+                    lambda q, v: sorare.query(q, v, cache=False)["user"]["cards"], max_age_h, label=user)
     by_player = defaultdict(list)
     for c in cards:
         if (c.get("cardSet") or {}).get("slug") != set_slug:

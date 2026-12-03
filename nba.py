@@ -25,6 +25,7 @@ from zoneinfo import ZoneInfo
 import numpy as np
 from scipy.stats import norm
 
+import cards_cache as CC
 import consistency as CONS
 import nba_data as ND
 import perfect_run
@@ -392,26 +393,10 @@ def all_suggestions(ctx, jobs):
 
 # ---------------------------------------------------------------- Abruf
 def fetch_cards(set_slug, udir, user, max_age_h=24):
-    """NBA-Karten des Managers (mit Sternen); Abrufzeit in der Datei, täglich bzw. bei neuem Set neu."""
-    path = os.path.join(udir, "cards_all.json")
-    cards, fetched = None, 0.0
-    if os.path.exists(path):
-        with open(path) as f:
-            saved = json.load(f)
-        cards, fetched = saved["cards"], dt.datetime.fromisoformat(saved["fetched"]).timestamp()
-    fresh = cards is not None and (ND.now_utc().timestamp() - fetched) < max_age_h * 3600
-    if fresh and not any((c.get("cardSet") or {}).get("slug") == set_slug for c in cards):
-        fresh = max_age_h >= 10 ** 6
-    if not fresh:
-        cards, after = [], None
-        while True:
-            c = ND.q(ND.Q_CARDS, {"u": user, "after": after})["user"]["cards"]
-            cards += c["nodes"]
-            if not c["pageInfo"]["hasNextPage"]:
-                break
-            after = c["pageInfo"]["endCursor"]
-        with open(path, "w") as f:
-            json.dump({"fetched": ND.now_utc().isoformat(), "cards": cards}, f)
+    """NBA-Karten des Managers (mit Sternen): voller Abruf täglich bzw. bei neuem Set, dazwischen bei jedem Lauf
+    nur die neu dazugekommenen (cards_cache)."""
+    cards = CC.load(os.path.join(udir, "cards_all.json"), set_slug, user, ND.Q_CARDS,
+                    lambda q, v: ND.q(q, v)["user"]["cards"], max_age_h, label=f"NBA {user}")
     by_player = defaultdict(list)
     for c in cards:
         if (c.get("cardSet") or {}).get("slug") != set_slug:
