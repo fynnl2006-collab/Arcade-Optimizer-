@@ -9,7 +9,7 @@ Logik, die immer gelten muss (sonst ist irgendwo ein Rechen- oder Suchfehler):
   höheres Ziel nie höhere Chance als ein niedrigeres (dieselbe Aufstellung schafft das niedrigere Ziel öfter).
 - Der beste Vorschlag ist nicht schlechter als eine gesetzte, noch änderbare Aufstellung (die ist ja erlaubt).
 - Aufstellungen halten die Regeln ein: 5 verschiedene Spieler, Positionen (Fußball), genau ein Kapitän (Fußball),
-  Sterne ≤ 17 (NBA), Karten nur so oft wie vorhanden, keine verletzten, ohne Regler keine fraglichen Spieler,
+  Sterne ≤ Limit (NBA), Karten nur so oft wie vorhanden, keine verletzten, ohne Regler keine fraglichen Spieler,
   nur Spiele im Zeitfenster und nach dem frühesten Startzeitpunkt.
 - Chancen zwischen 0 und 1, „mindestens eine“ wächst mit jeder weiteren Aufstellung, Fokus passt zu den Leben."""
 import datetime as dt
@@ -26,7 +26,7 @@ TOL_SET = 0.002     # gesetzte Aufstellung vs. Vorschlag: andere Karten-Reihenfo
 SLOTS = {"GK": {"Goalkeeper"}, "DEF": {"Defender"}, "MID": {"Midfielder"}, "FWD": {"Forward"},
          "EXTRA": {"Defender", "Midfielder", "Forward"}}
 TZ = {"football": ZoneInfo("Europe/Berlin"), "nba": ZoneInfo("America/New_York")}
-STAR_CAP = 17
+STAR_CAP = 16
 
 
 def parse(s):

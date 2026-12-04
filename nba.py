@@ -1,7 +1,7 @@
 """NBA-Set-Optimierer: Modell, Optimierer mit Sterne-Grenze, Lauf je Manager und Backtest.
 
 Gleiche Idee wie beim Fußball (live.py), angepasst an die NBA-Regeln (API, 30.11.2026):
-- 5 Spieler, Position egal, kein Kapitän, Summe der Sterne höchstens 17 (alle 6 Stufen),
+- 5 Spieler, Position egal, kein Kapitän, Summe der Sterne höchstens 16 (alle 6 Stufen; 17 nur im Event bis 04.12.),
   Ziele 150/180/210/240/270/290, Editionsbonus wie Fußball.
 - Spieltage = NBA-Nächte nach US-Ostküsten-Datum (Spiele meist 01:00–04:30 deutscher Zeit).
 - Modell (aus den gespielten Spielen des Sets gemessen):
@@ -36,7 +36,7 @@ import users as U
 
 ET = ZoneInfo("America/New_York")
 BASE = os.path.dirname(os.path.abspath(__file__))
-STAR_CAP = 17                                       # So5AverageScoresRule STARS max 17 (alle 6 Stufen)
+STAR_CAP = 16                                       # So5AverageScoresRule STARS max 16 (17 nur im Event bis 04.12.)
 MAX_LINEUPS = 4
 NEXT_STEP_GAP = dt.timedelta(hours=3)   # laut Fynn (30.11.): 3 h nach dem letzten Tip-off bis zur nächsten Stufe
 WINDOW_DAYS = 6

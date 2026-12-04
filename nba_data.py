@@ -2,7 +2,7 @@
 Verletzungen. Gespielte Spiele landen in data/nba/games/<id>.json (Grundlage des NBA-Modells).
 
 Fakten (API, 30.11.2026): NBA-Set-Aufstellung = 5 Spieler, Position egal, kein Kapitän, Summe der Sterne
-(gameplayTierStars, gameMode SET) höchstens 17; Ziele 150/180/210/240/270/290; Editionsbonus wie Fußball.
+(gameplayTierStars, gameMode SET) höchstens 16 (17 nur im Event bis 04.12.); Ziele 150/180/210/240/270/290; Editionsbonus wie Fußball.
 Sorare liefert je Spieler-Spiel eine Prognose (projectedScore), aber keine Wettquoten."""
 import datetime as dt
 import glob

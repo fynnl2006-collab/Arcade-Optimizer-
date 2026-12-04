@@ -580,7 +580,7 @@ function renderHero(){
     const v=x=>em(D.items[x[0]])*(1+(x[5]??D.items[x[0]].b))/(1+D.items[x[0]].b);
     const cs=l.pl.slice().sort((a,b)=>v(b)-v(a)).map(([id,slot,c,cs,ed,b])=>card(id,slot,c,cs,ed,b));
     const st=l.pl.reduce((a,x)=>a+(D.items[x[0]].st||0),0);
-    $("pitchhead").innerHTML=`<b class="d" style="font-size:22px;color:#fff">${esc(tr("pitch"))}</b><span>${esc(tr("star_sum",{s:stf(st),c:D.star_cap||17}))}</span>`;
+    $("pitchhead").innerHTML=`<b class="d" style="font-size:22px;color:#fff">${esc(tr("pitch"))}</b><span>${esc(tr("star_sum",{s:stf(st),c:D.star_cap||16}))}</span>`;
     $("form").innerHTML=`<div class="line">${cs.slice(0,3).join("")}</div><div class="line">${cs.slice(3).join("")}</div>`;
     return;
   }
@@ -592,7 +592,7 @@ function renderHero(){
 }
 
 function renderDetail(){
-  $("t-detail").textContent=tr("detail");$("detail-lead").textContent=tr("detail_lead",{c:D.star_cap||17});
+  $("t-detail").textContent=tr("detail");$("detail-lead").textContent=tr("detail_lead",{c:D.star_cap||16});
   const sg=sug();const l=sg&&sg.l[0];
   if(!l||!nL()){$("detail").innerHTML=`<li class="empty">${esc(tr("none"))}</li>`;return}
   $("detail").innerHTML=l.pl.map(([id,slot,c,cs,ed,b])=>{const it=D.items[id];const e=ed||it.ed;const bb=b??it.b;const mult=c?(1+bb+.5)/(1+it.b):(1+bb)/(1+it.b);
@@ -631,7 +631,7 @@ ${l.swaps.map(s=>`<p class="up" style="margin-top:10px">${esc(tr("swap",{out:s.o
 
 const POSL=()=>isN()?["G","F","C"]:["G","D","M","F"];
 function renderPlayers(){
-  $("t-players").textContent=tr("players");$("players-lead").textContent=tr("players_lead",{c:D.star_cap||17});
+  $("t-players").textContent=tr("players");$("players-lead").textContent=tr("players_lead",{c:D.star_cap||16});
   if(S.pos!=="all"&&!POSL().includes(S.pos))S.pos="all";
   $("filters").innerHTML=["all",...POSL()].map(t=>`<button class="fchip" data-p="${t}" aria-pressed="${S.pos===t}">${esc(t==="all"?tr("all"):tr("pos_"+t))}</button>`).join("")
     +(isN()?`<span style="width:8px"></span>`+["mean","val"].map(k=>`<button class="fchip" data-s="${k}" aria-pressed="${S.ps===k}">${esc(tr(k==="val"?"sort_val":"sort_mean"))}</button>`).join(""):"")
