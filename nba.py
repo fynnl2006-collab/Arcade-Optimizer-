@@ -796,8 +796,14 @@ def run(user=U.DEFAULT, shared=None, offline=False, n_opt=12000, n_eval=24000):
         # „updatable“ der API gilt für den (anonymen) Abrufer -> selbst bestimmen: änderbar bis zum ersten Spiel
         dates = [ND.parse(c["date"]) for c in cards_l if c["date"]]
         first = min(dates) if dates else None
-        my_lineups.append({"id": lu["id"], "state": lu["aasmState"], "updatable": bool(first and first > ts), "target": T,
-                           "first": first.isoformat() if first else None,
+        # Sterne der Aufstellung (Karte bzw. Spieler); über dem Limit (z. B. noch im Event mit 17 gestellt) -> Warnung
+        st_l = [card_lookup.get(c["card"], {}).get("stars", items[c["item"]]["stars"] if "item" in c else None)
+                for c in cards_l]
+        stars_sum = round(float(sum(st_l)), 1) if st_l and None not in st_l else None
+        editable = bool(first and first > ts)
+        my_lineups.append({"id": lu["id"], "state": lu["aasmState"], "updatable": editable, "target": T,
+                           "first": first.isoformat() if first else None, "stars": stars_sum,
+                           "over_cap": bool(editable and stars_sum is not None and stars_sum > star_cap + 1e-9),
                            "points": round(fixed, 2), "need": round(max(need, 0), 2), "p": round(p, 4), "p_fit": round(p_fit, 4),
                            "impossible": max_possible < T, "players": cards_l, "swaps": []})
 
@@ -824,6 +830,12 @@ def run(user=U.DEFAULT, shared=None, offline=False, n_opt=12000, n_eval=24000):
             key = "note_back" if it["injury"].get("back") else "note_doubtful" if it.get("doubtful") else "note_injured"
             n = {"key": key if it["injury"]["until"] else key + "_open", "player": it["name"], "match": it["match"],
                  "date": it["date"], "kind": it["injury"]["kind"], "until": it["injury"]["until"], "time": ts.isoformat()}
+            if (n["key"], n["player"], n["date"]) not in seen:
+                old_notes.append(n)
+    for k, l in enumerate(my_lineups):  # gesetzte, änderbare Aufstellung über dem Sterne-Limit
+        if l.get("over_cap"):
+            n = {"key": "note_over_cap", "player": l["id"], "lineup": k + 1, "stars": l["stars"], "cap": star_cap,
+                 "date": l["first"], "time": ts.isoformat()}
             if (n["key"], n["player"], n["date"]) not in seen:
                 old_notes.append(n)
     with open(notes_path, "w") as f:

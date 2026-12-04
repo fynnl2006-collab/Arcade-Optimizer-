@@ -223,6 +223,9 @@ def check_result(sport, slug, r):
             rep.checked["gesetzte Aufstellungen"] += 1
             if l.get("p_fit") is not None and l["p_fit"] + TOL < l["p"]:
                 rep.err(f"gesetzte Aufstellung {l.get('id')}: mit fraglichen {l['p_fit']} < ohne {l['p']}")
+            if sport == "nba" and l.get("updatable") and l.get("stars") is not None and r.get("star_cap") \
+                    and l["stars"] > r["star_cap"] + 1e-9 and not l.get("over_cap"):
+                rep.err(f"gesetzte Aufstellung {l.get('id')}: {l['stars']} Sterne über dem Limit, aber ohne Warnung")
             if l.get("impossible") and l["p"] > 0:
                 rep.err(f"gesetzte Aufstellung {l.get('id')}: „nicht mehr erreichbar“, aber Chance {l['p']}")
             if l.get("points") is not None and l.get("need") is not None and abs(l["target"] - l["points"] - l["need"]) > 0.6 \
@@ -238,6 +241,9 @@ def check_result(sport, slug, r):
             tz = TZ[sport]
             for l in my:
                 if not l.get("updatable") or str(l.get("target")) != T:
+                    continue
+                if l.get("over_cap"):  # über dem Sterne-Limit: kein erlaubter Vergleich – Seite und Glocke warnen
+                    rep.note(f"gesetzte Aufstellung {l.get('id')}: {l.get('stars')} Sterne > Limit {r.get('star_cap')}")
                     continue
                 its = [items[p["item"]] for p in l["players"] if p.get("item") is not None]
                 if len(its) != 5:

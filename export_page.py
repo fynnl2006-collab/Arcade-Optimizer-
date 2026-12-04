@@ -90,7 +90,8 @@ def main(user, sport="football"):
             swaps.append({"slot": s["slot"], "item": s["item"], "p": s["p"], "delta": s["delta"],
                           "out": next((c["name"] for c in l["players"] if c["player"] == s["out"]), s["out"])})
         my.append({"id": l["id"], "updatable": l["updatable"], "first": l.get("first"), "target": l["target"], "points": l["points"],
-                   "need": l["need"], "p": l["p"], "pf": l.get("p_fit"), "impossible": l["impossible"], "pl": pl, "swaps": swaps})
+                   "need": l["need"], "p": l["p"], "pf": l.get("p_fit"), "impossible": l["impossible"], "pl": pl, "swaps": swaps,
+                   "stars": l.get("stars"), "over_cap": l.get("over_cap")})
 
     # Spielerliste: je Position die besten (nach erwarteten Punkten) ab dem frühesten möglichen Start;
     # NBA zusätzlich "V" = Sterne-Schnäppchen (erwartete Punkte je Stern)

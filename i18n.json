@@ -59,7 +59,9 @@
   "suspended": "Gesperrt ({comp}, {matches} Spiele), voraussichtlich bis {until}.",
   "suspended_open": "Gesperrt ({comp}).",
   "note_suspended": "{player} ist gesperrt ({comp}, bis {until}) – {match}.",
-  "note_suspended_open": "{player} ist gesperrt ({comp}) – {match}."
+  "note_suspended_open": "{player} ist gesperrt ({comp}) – {match}.",
+  "over_cap": "Diese Aufstellung hat {s} Sterne – erlaubt sind jetzt höchstens {c}. Bitte vor der Sperre in Sorare ändern.",
+  "note_over_cap": "Deine gesetzte Aufstellung {lineup} hat {stars} Sterne – erlaubt sind jetzt höchstens {cap}. Bitte vor der Sperre ändern."
  },
  "en": {
   "starter_confirmed": "Confirmed in the starting XI.",
@@ -121,6 +123,8 @@
   "suspended": "Suspended ({comp}, {matches} games), expected until {until}.",
   "suspended_open": "Suspended ({comp}).",
   "note_suspended": "{player} is suspended ({comp}, until {until}) – {match}.",
-  "note_suspended_open": "{player} is suspended ({comp}) – {match}."
+  "note_suspended_open": "{player} is suspended ({comp}) – {match}.",
+  "over_cap": "This lineup has {s} stars – the limit is now {c}. Please change it in Sorare before it locks.",
+  "note_over_cap": "Your set lineup {lineup} has {stars} stars – the limit is now {cap}. Please change it before it locks."
  }
 }
