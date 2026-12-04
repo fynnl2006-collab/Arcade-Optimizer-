@@ -26,7 +26,7 @@ TOL_SET = 0.002     # gesetzte Aufstellung vs. Vorschlag: andere Karten-Reihenfo
 SLOTS = {"GK": {"Goalkeeper"}, "DEF": {"Defender"}, "MID": {"Midfielder"}, "FWD": {"Forward"},
          "EXTRA": {"Defender", "Midfielder", "Forward"}}
 TZ = {"football": ZoneInfo("Europe/Berlin"), "nba": ZoneInfo("America/New_York")}
-STAR_CAP = 16
+STAR_CAP = 16  # nur Ersatz: geprüft wird gegen das Limit, mit dem nba.py gerechnet hat (star_cap)
 
 
 def parse(s):
@@ -113,8 +113,9 @@ def check_lineup_set(rep, sport, r, res, T, key, variant):
             if any(p.get("captain") for p in pl):
                 rep.err(f"{tag}: Kapitän bei NBA")
             stars = sum(it["stars"] for it in its)
-            if stars > STAR_CAP + 1e-9:
-                rep.err(f"{tag}: {stars} Sterne > {STAR_CAP}")
+            cap = r.get("star_cap") or STAR_CAP
+            if stars > cap + 1e-9:
+                rep.err(f"{tag}: {stars} Sterne > {cap}")
             if abs(stars - lu.get("stars", stars)) > 0.051:
                 rep.err(f"{tag}: Sterne-Summe {lu.get('stars')} statt {stars}")
     for key2, n in used.items():

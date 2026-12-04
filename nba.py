@@ -13,6 +13,7 @@ Gleiche Idee wie beim Fußball (live.py), angepasst an die NBA-Regeln (API, 30.1
 Ergebnis im gleichen Format wie beim Fußball: data/users/<slug>/nba/output/result.json.
 """
 import datetime as dt
+import functools
 import json
 import multiprocessing as mp
 import os
@@ -36,7 +37,7 @@ import users as U
 
 ET = ZoneInfo("America/New_York")
 BASE = os.path.dirname(os.path.abspath(__file__))
-STAR_CAP = 16                                       # So5AverageScoresRule STARS max 16 (17 nur im Event bis 04.12.)
+STAR_CAP = 16  # nur Ersatz: das Limit kommt bei jedem Lauf aus dem Board (So5AverageScoresRule STARS; im Event bis 04.12. 17)
 MAX_LINEUPS = 4
 NEXT_STEP_GAP = dt.timedelta(hours=3)   # laut Fynn (30.11.): 3 h nach dem letzten Tip-off bis zur nächsten Stufe
 WINDOW_DAYS = 6
@@ -50,7 +51,8 @@ RETURN_FACTOR = 0.75                                # „raus“, aber Rückkehr
 TARGETS = [150, 180, 210, 240, 270, 290]
 
 Q_BOARD = '''query($u:String!){ user(slug:$u){ nickname setBoard(mode: CAREER, sport: NBA) { ... on CareerBoard {
-  steps { level target state ... on CareerStep { id maxLineupsCount lockedLineupsCount pendingLineupsCount remainingLineupsCount } } } } } }'''
+  steps { level target state ... on CareerStep { id maxLineupsCount lockedLineupsCount pendingLineupsCount remainingLineupsCount
+  displayedTypedRules { key ... on So5AverageScoresRule { averageType max } } } } } } } }'''
 Q_LINEUPS = '''query($u:String!,$id:String!){ user(slug:$u){ step(id:$id){ ... on CareerStep { myTask {
   ... on ThresholdPickerTask { taskLineups { id aasmState score updatable taskAppearances { index captain bonus
   score(withBonus: true) scoreStatus lockedAt anyCard { slug } anyPlayer { slug displayName } game { id date } } } } } } } } }'''
@@ -307,7 +309,15 @@ def optimize(raw, bonus, items, target, card_free, stats, cap=STAR_CAP, pool_siz
     return {"idx": best[0], "captain": None} if best[0] else None
 
 
-def alternatives(raw_eval, bonus, items, idx, target, card_free, stats, k=2):
+def star_cap_from_board(steps):
+    """Sterne-Limit aus den Regeln der Stufen (So5AverageScoresRule, averageType STARS). Haben Stufen verschiedene
+    Limits, gilt das kleinste – dann ist jede Aufstellung auf jeder Stufe gültig. Ohne Regel: STAR_CAP."""
+    caps = {r["max"] for s in steps for r in (s.get("displayedTypedRules") or [])
+            if r.get("averageType") == "STARS" and isinstance(r.get("max"), (int, float))}
+    return (min(caps), "api", sorted(caps)) if caps else (STAR_CAP, "ersatz", [])
+
+
+def alternatives(raw_eval, bonus, items, idx, target, card_free, stats, k=2, cap=STAR_CAP):
     """Je Platz die k besten Ersatzspieler (Sterne-Grenze beachtet) und wie sich die Chance ändert."""
     stars = np.array([it["stars"] for it in items], dtype=float)
     mean_c = stats[0] * (1 + bonus)
@@ -316,7 +326,7 @@ def alternatives(raw_eval, bonus, items, idx, target, card_free, stats, k=2):
     for s in range(5):
         others = idx[:s] + idx[s + 1:]
         taken = {items[i]["player"] for i in others}
-        room = STAR_CAP - stars[others].sum()
+        room = cap - stars[others].sum()
         cands = [i for i in range(len(items)) if i != idx[s] and items[i]["player"] not in taken and stars[i] <= room + 1e-9
                  and card_free.get((items[i]["player"], items[i]["game"]), 0) > 0]
         cands = sorted(cands, key=lambda i: -mean_c[i])[:40]
@@ -330,7 +340,8 @@ def alternatives(raw_eval, bonus, items, idx, target, card_free, stats, k=2):
     return res
 
 
-def suggest(raw_opt, raw_eval, st_opt, st_eval, bonus, items, T, sugg_free, n_opt, n_eval, with_alts=True, extra=None):
+def suggest(raw_opt, raw_eval, st_opt, st_eval, bonus, items, T, sugg_free, n_opt, n_eval, with_alts=True, extra=None,
+            cap=STAR_CAP):
     """Bis zu 4 Aufstellungen für Ziel T (2.–4. maximieren „mindestens eine schafft es“) – Format wie live.suggest.
     Mehrere Karten desselben Spielers: jede Aufstellung bekommt eine eigene Kopie (beste Edition zuerst)."""
     free = dict(sugg_free)
@@ -340,7 +351,7 @@ def suggest(raw_opt, raw_eval, st_opt, st_eval, bonus, items, T, sugg_free, n_op
     for _ in range(MAX_LINEUPS):
         b_eff = np.array([it["free_cards"][min(used[(it["player"], it["game"])], len(it["free_cards"]) - 1)]["b"]
                           for it in items], dtype=np.float32)
-        lu = optimize(raw_opt, b_eff, items, T, free, st_opt, prev_any=any_opt, extra=extra)
+        lu = optimize(raw_opt, b_eff, items, T, free, st_opt, cap=cap, prev_any=any_opt, extra=extra)
         if lu is None:
             break
         idx = lu["idx"]
@@ -358,7 +369,7 @@ def suggest(raw_opt, raw_eval, st_opt, st_eval, bonus, items, T, sugg_free, n_op
                     "mean": round(float(tot.mean()), 1), "p10": round(float(np.quantile(tot, 0.1)), 1),
                     "p90": round(float(np.quantile(tot, 0.9)), 1), "stars": round(float(sum(items[i]["stars"] for i in idx)), 1),
                     "lock": min(items[i]["date"] for i in idx), "last": max(items[i]["date"] for i in idx), "_idx": idx})
-    alts = alternatives(raw_eval, bonus, items, lus[0]["_idx"], T, sugg_free, st_eval) if (lus and with_alts) else []
+    alts = alternatives(raw_eval, bonus, items, lus[0]["_idx"], T, sugg_free, st_eval, cap=cap) if (lus and with_alts) else []
     for l in lus:
         l.pop("_idx")
     return {"lineups": lus, "p_any": round(float(any_ok.mean()), 4), "alternatives": alts}
@@ -375,7 +386,7 @@ def _sugg_job(job):
     free = {k: (v if k in usable else 0) for k, v in c["card_free"].items()}
     a = c["d"] if var == "d" else c["n"]
     return job, suggest(a[0], a[1], a[2], a[3], c["bonus"], c["items"], T, free, c["n_opt"], c["n_eval"],
-                        extra=c.get("extra"))
+                        extra=c.get("extra"), cap=c.get("cap", STAR_CAP))
 
 
 def all_suggestions(ctx, jobs):
@@ -602,6 +613,8 @@ def run(user=U.DEFAULT, shared=None, offline=False, n_opt=12000, n_eval=24000):
     user_info = {"slug": user, "nickname": nickname}
     steps = sorted(board["steps"], key=lambda s: s["level"])
     cur = next((s for s in steps if s["state"] != "CLAIMED"), None)
+    star_cap, cap_src, cap_all = star_cap_from_board(steps)
+    print(f"NBA {user}: Sterne-Limit {star_cap} ({cap_src}{', Stufen ' + str(cap_all) if len(cap_all) > 1 else ''})", flush=True)
 
     if "model" not in shared:
         played = ND.load_played()
@@ -706,7 +719,8 @@ def run(user=U.DEFAULT, shared=None, offline=False, n_opt=12000, n_eval=24000):
     t_s = time.time()
     res = all_suggestions({"sets": sets, "card_free": card_free, "items": items, "bonus": bonus, "n_opt": n_opt,
                            "n_eval": n_eval, "n": (raw_opt, raw_eval, st_opt, st_eval),
-                           "d": (raw_opt_d, raw_eval_d, st_opt_d, st_eval_d), "extra": edit_starts}, jobs)
+                           "d": (raw_opt_d, raw_eval_d, st_opt_d, st_eval_d), "extra": edit_starts,
+                           "cap": star_cap}, jobs)
     print(f"NBA {user}: {len(items)} Spieler-Spiele, {len(windows)} Fenster, {len(jobs)} Vorschlags-Rechnungen "
           f"in {time.time() - t_s:.0f} s", flush=True)
     suggestions = {str(T): {k: res[(T, "n", i0)] for k, (i0, _) in plan_w.items()} for T in targets}
@@ -721,7 +735,8 @@ def run(user=U.DEFAULT, shared=None, offline=False, n_opt=12000, n_eval=24000):
     try:
         perfect = perfect_run.plan({"items": items, "it_dt": it_dt, "card_free": card_free, "raw_opt": raw_opt,
                                     "raw_eval": raw_eval, "st_opt": st_opt, "st_eval": st_eval, "bonus": bonus,
-                                    "n_opt": n_opt, "n_eval": n_eval, "suggest": suggest, "gap": NEXT_STEP_GAP,
+                                    "n_opt": n_opt, "n_eval": n_eval, "suggest": functools.partial(suggest, cap=star_cap),
+                                    "gap": NEXT_STEP_GAP,
                                     "berlin": ET, "targets": targets, "start_time": earliest, "start_stage": start_stage,
                                     "start_lives": start_lives, "days": days})
         print("NBA Perfect Run:", perfect and perfect["stats"], flush=True)
@@ -878,7 +893,7 @@ def run(user=U.DEFAULT, shared=None, offline=False, n_opt=12000, n_eval=24000):
     for n in nights.values():
         n["mine"] = len(n["mine"])
 
-    result = {"time": ts.isoformat(), "sport": "nba", "set": set_info, "user": user_info, "star_cap": STAR_CAP,
+    result = {"time": ts.isoformat(), "sport": "nba", "set": set_info, "user": user_info, "star_cap": star_cap,
               "gap_min": int(NEXT_STEP_GAP.total_seconds() // 60),
               "board": {"steps": [{"level": s["level"] + 1, "target": s["target"], "state": s["state"]} for s in steps],
                         "current": ({"level": cur["level"] + 1, "target": cur["target"], "remaining": remaining,
