@@ -104,6 +104,74 @@ def load_my_cards(path=os.path.join(BASE, "data", "cards_all.json"), set_slug="d
     return best
 
 
+# ---------------------------------------------------------------- Zusammenhang im selben Spiel
+# Gemessen am 11.12.2026 (Fynn: „Cásseres und Tengstedt in Kombi besser als Valera gegen Salas“) aus 710 Set-Spielen,
+# Spieler ab 60 Minuten: Rangkorrelation der Abweichung von der Prognose (Punkte / Prognose) je Positionspaar,
+# umgerechnet auf die Gauß-Copula (ρ = 2·sin(π·ρs/6)). „M“ = Mitspieler, „G“ = Gegner. Vorher galt für alle
+# Mitspieler 0,09 (Teamfaktor ρ = 0,3) und für Gegner 0. Neu messen: python3 measure_corr.py. Backtest (37 Tage,
+# „spät“): Log-Loss „mindestens eine von 3“ 0,295 -> 0,286, Trefferquote gleich (64,9 vs. 64,0 %, im Rauschen).
+POS4 = ("Goalkeeper", "Defender", "Midfielder", "Forward")
+GAME_CORR = {
+    ("G", "Defender", "Defender"): -0.06,
+    ("G", "Defender", "Forward"): -0.17,
+    ("G", "Defender", "Midfielder"): -0.10,
+    ("G", "Forward", "Forward"): +0.00,
+    ("G", "Goalkeeper", "Defender"): +0.01,
+    ("G", "Goalkeeper", "Forward"): -0.26,
+    ("G", "Goalkeeper", "Goalkeeper"): +0.07,
+    ("G", "Goalkeeper", "Midfielder"): -0.07,
+    ("G", "Midfielder", "Forward"): -0.08,
+    ("G", "Midfielder", "Midfielder"): -0.09,
+    ("M", "Defender", "Defender"): +0.23,
+    ("M", "Defender", "Forward"): +0.05,
+    ("M", "Defender", "Midfielder"): +0.13,
+    ("M", "Forward", "Forward"): +0.14,
+    ("M", "Goalkeeper", "Defender"): +0.33,
+    ("M", "Goalkeeper", "Forward"): -0.01,
+    ("M", "Goalkeeper", "Midfielder"): +0.14,
+    ("M", "Midfielder", "Forward"): +0.10,
+    ("M", "Midfielder", "Midfielder"): +0.13,
+}
+
+
+def game_corr(a, b):
+    """Latente Korrelation zweier Spieler-Spiele desselben Spiels (0, wenn Team oder Position fehlt)."""
+    if not a.get("team") or not b.get("team") or a.get("pos") not in POS4 or b.get("pos") not in POS4:
+        return 0.0
+    i, j = sorted((POS4.index(a["pos"]), POS4.index(b["pos"])))
+    return GAME_CORR.get(("M" if a["team"] == b["team"] else "G", POS4[i], POS4[j]), 0.0)
+
+
+def _chol_psd(c):
+    """Cholesky einer Korrelationsmatrix; ist sie (knapp) nicht positiv definit, vorher auf die nächste gültige
+    Korrelationsmatrix ziehen (Eigenwerte abschneiden, Diagonale wieder 1)."""
+    try:
+        return np.linalg.cholesky(c)
+    except np.linalg.LinAlgError:
+        w, v = np.linalg.eigh(c)
+        c2 = (v * np.clip(w, 1e-6, None)) @ v.T
+        d = np.sqrt(np.diag(c2))
+        return np.linalg.cholesky(c2 / np.outer(d, d))
+
+
+def game_blocks(items):
+    """Spieler-Spiele je Spiel (feste Reihenfolge, damit gleiche Startzahl = gleiche Szenarien)."""
+    by = {}
+    for j, it in enumerate(items):
+        by.setdefault(it["game"], []).append(j)
+    return [by[g] for g in sorted(by)]
+
+
+def game_latents(items, idx, n_scen, rng):
+    """Korrelierte Standardnormalen (n_scen x len(idx)) für die Spieler-Spiele idx eines Spiels."""
+    k = len(idx)
+    c = np.eye(k)
+    for a in range(k):
+        for b in range(a + 1, k):
+            c[a, b] = c[b, a] = game_corr(items[idx[a]], items[idx[b]])
+    return rng.standard_normal((n_scen, k)) @ _chol_psd(c).T
+
+
 # ---------------------------------------------------------------- Modell
 class SetModel:
     """mode = 'pooled'  : Verhältnis-Verteilung je Position und Note (alle Spieler gemeinsam)
@@ -185,15 +253,16 @@ class SetModel:
         Rückgabe: Matrix roher Sorare-Punkte (n_scen x len(items))."""
         rng = np.random.default_rng(seed)
         n = len(items)
-        keys = sorted({(it["game"], it["team"]) for it in items})
-        kidx = {k: i for i, k in enumerate(keys)}
-        z = rng.standard_normal((n_scen, len(keys)))
         raw = np.zeros((n_scen, n))
+        lat = {}
+        for idx in game_blocks(items):  # Spieler desselben Spiels gemeinsam (GAME_CORR), Spiele unabhängig
+            z = game_latents(items, idx, n_scen, rng)
+            for col, j in enumerate(idx):
+                lat[j] = z[:, col]
         for j, it in enumerate(items):
             gg = self.group(it)
             pp = self.p_play.get((it["pos"], gg), 0.7)
-            eps = rng.standard_normal(n_scen)
-            u = norm.cdf(self.rho * z[:, kidx[(it["game"], it["team"])]] + np.sqrt(1 - self.rho ** 2) * eps)
+            u = norm.cdf(lat.pop(j))
             plays = rng.random(n_scen) < pp
             hist = self.history.get(it["player"], [])
             if self.mode == "player" and len(hist) >= 8 and np.mean(hist[-30:]) > 0:

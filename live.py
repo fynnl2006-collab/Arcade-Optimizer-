@@ -207,14 +207,24 @@ def load_played_games():
 
 
 def simulate_hybrid(models, items, n_scen, seed, doubtful_fit=False):
-    """Wie SetModel.simulate, aber pro Spieler das passende Modell (vor/nach Startelf) mit gemeinsamen Teamfaktoren.
+    """Wie SetModel.simulate, aber pro Spieler das passende Modell (vor/nach Startelf); Spieler desselben Spiels
+    gemeinsam gezogen (Mitspieler/Gegner je Position, M.GAME_CORR).
     doubtful_fit=True: fragliche Spieler werden wie fitte Spieler behandelt (Schalter "fragliche Spieler einplanen")."""
     rng = np.random.default_rng(seed)
-    keys = sorted({(it["game"], it["team"]) for it in items})
-    kidx = {k: i for i, k in enumerate(keys)}
-    z = rng.standard_normal((n_scen, len(keys)))
     raw = np.zeros((n_scen, len(items)), dtype=np.float32)
+    # Spieler desselben Spiels hängen zusammen (Mitspieler/Gegner je Position, M.GAME_CORR), Spiele unabhängig.
+    # Spielweise ziehen und gleich verbrauchen, damit nie alle latenten Werte auf einmal im Speicher liegen.
+    lat = {}
+    blocks = M.game_blocks(items)
+    block_of = {j: b for b, idx in enumerate(blocks) for j in idx}
+    done_blocks = set()
     for j, it in enumerate(items):
+        b = block_of[j]
+        if b not in done_blocks:
+            z = M.game_latents(items, blocks[b], n_scen, rng).astype(np.float32)
+            for col, jj in enumerate(blocks[b]):
+                lat[jj] = z[:, col]
+            done_blocks.add(b)
         m = models[it["avail"]]
         gg = m.group(it)
         fit = doubtful_fit and it.get("doubtful")
@@ -229,7 +239,7 @@ def simulate_hybrid(models, items, n_scen, seed, doubtful_fit=False):
         # Bekanntgabe (Modell „grade“) zählt die echte Startelf.
         assume = it["avail"] == "form" and gg not in ("selten", "nie")
         pp = (1.0 if assume else m.p_play.get((it["pos"], gg), 0.7)) * factor
-        u = norm.cdf(m.rho * z[:, kidx[(it["game"], it["team"])]] + np.sqrt(1 - m.rho ** 2) * rng.standard_normal(n_scen))
+        u = norm.cdf(lat.pop(j))
         plays = rng.random(n_scen) < pp
         rat = m.ratio_dist(it["pos"], gg, it["proj"])
         vals = m.adjust(it, it["proj"] * np.quantile(rat, u))
