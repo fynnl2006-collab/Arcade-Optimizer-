@@ -770,21 +770,39 @@ def run(n_opt=15000, n_eval=30000, targets=None, offline=False, user=USER, share
         if editable and len(open_idx) == 5:
             capt_pos = next((k for k, c in enumerate(cards_l) if c["captain"]), 0)
             idx = [c["item"] for c in cards_l]
+            # Tausch innerhalb dieser Aufstellung: die anderen gesetzten bleiben, wie sie sind – ihre Karten sind im
+            # selben Spiel belegt (wie viele und welche; laufende Aufstellungen stehen schon in used_cards)
             free = dict(card_free)
-            for other in lineups:  # Tausch innerhalb dieser Aufstellung: die anderen gesetzten bleiben, wie sie sind
+            taken = defaultdict(set, {k_: set(v_) for k_, v_ in used_cards.items()})
+            for other in lineups:
                 if other is lu or other["aasmState"] in RUN.DONE_STATES or RUN.lineup_started(other, ts):
                     continue
                 for a in other["taskAppearances"]:
                     k_ = (a["anyPlayer"]["slug"], (a.get("game") or {}).get("id"))
                     if k_ in free:
                         free[k_] -= 1
-            alts = alternatives(raw_eval, bonus, items, {"idx": idx, "captain": idx[capt_pos]}, T, free, st_eval, k=1)
+                    taken[k_].add((a.get("anyCard") or {}).get("slug"))
+            # Bonus je Spieler-Spiel: beste noch freie Karte (Fynn 11.12.: Tipps rechneten mit Gülers Legendary,
+            # die schon in Aufstellung 2 steckt); für die Spieler dieser Aufstellung die tatsächlich gesetzte Karte
+            b_l, best_free = bonus.copy(), {}
+            for j, it in enumerate(items):
+                fc = [c for c in it["cards"] if c["slug"] not in taken[(it["player"], it["game"])]]
+                if fc:
+                    best_free[j] = max(fc, key=lambda c: c["b"])
+                    b_l[j] = best_free[j]["b"]
+            for c in cards_l:
+                own = next((x["b"] for x in items[c["item"]]["cards"] if x["slug"] == c["card"]), None)
+                b_l[c["item"]] = own if own is not None else \
+                    (c["mult"] or 1.0) - 1.0 - (M.CAPTAIN_BONUS if c["captain"] else 0.0)
+            alts = alternatives(raw_eval, b_l, items, {"idx": idx, "captain": idx[capt_pos]}, T, free, st_eval, k=1)
             # höchstens die 2 besten Tausche, jeder mit einem anderen neuen Spieler (sonst widersprüchlich)
             cand = sorted(({"slot": a_["slot"], "out": a_["current"], **a_["options"][0]} for a_ in alts
                            if a_["options"] and a_["options"][0]["delta"] >= 0.02), key=lambda x: -x["delta"])
             for c_ in cand:
                 if c_["item"] not in {x["item"] for x in entry_lu["swaps"]} and len(entry_lu["swaps"]) < 2:
-                    entry_lu["swaps"].append(c_)
+                    bf = best_free.get(c_["item"])  # welche Karte dafür nehmen
+                    entry_lu["swaps"].append({**c_, "card": bf["slug"] if bf else None, "ed": bf["ed"] if bf else None,
+                                              "b": bf["b"] if bf else None})
         my_lineups.append(entry_lu)
 
     # Meldungen (Glocke)
