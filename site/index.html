@@ -469,11 +469,11 @@ const sk=k=>isN()?k+"_nba":k;  // gespeicherte Auswahl je Sportart
 const tr=(k,p)=>{const t=(isN()?UIN[S.lang][k]:undefined)??UI[S.lang][k]??D?.i18n?.[S.lang]?.[k]??k;return p?String(t).replace(/\{(\w+)\}/g,(m,x)=>p[x]??""):t};
 const pct=p=>new Intl.NumberFormat(S.lang,{style:"percent",maximumFractionDigits:(p>0&&p<.1)||(p>.99&&p<1)?1:0}).format(p);
 const num=v=>new Intl.NumberFormat(S.lang,{maximumFractionDigits:0}).format(v);
-const fmt=(iso,o)=>new Intl.DateTimeFormat(S.lang,Object.assign({timeZone:"Europe/Berlin"},o)).format(new Date(iso));
+const fmt=(iso,o)=>{const d=new Date(iso);return isNaN(d)?"–":new Intl.DateTimeFormat(S.lang,Object.assign({timeZone:"Europe/Berlin"},o)).format(d)};  // leere Tage (z. B. Neustart nach dem Datenzeitraum) -> „–“ statt Abbruch
 const when=iso=>fmt(iso,{weekday:"short",hour:"2-digit",minute:"2-digit"});
 const addDay=(d,n)=>new Date(Date.parse(d+"T12:00:00Z")+n*864e5).toISOString().slice(0,10);
 // NBA: Tage sind US-Spieltage; auf Deutsch als „Nacht auf“ den Folgetag (Spiele meist 1–5 Uhr deutscher Zeit)
-const nd=d=>isN()&&S.lang==="de"?addDay(d,1):d;
+const nd=d=>d&&isN()&&S.lang==="de"?addDay(d,1):d;
 const dayLong=d=>(isN()&&S.lang==="de"?"Nacht auf ":"")+fmt(nd(d)+"T12:00:00Z",{weekday:"long",day:"numeric",month:"numeric"})+(isN()&&S.lang!=="de"?" (US)":"");
 const dayShort=d=>fmt(nd(d)+"T12:00:00Z",{weekday:"short",day:"numeric",month:"numeric"});
 const stf=v=>new Intl.NumberFormat(S.lang,{maximumFractionDigits:1}).format(v??0);
@@ -572,10 +572,11 @@ function renderHero(){
   $("lives").innerHTML=`${esc(tr("lives_use"))} <button id="lv-" aria-label="−">−</button><b>${S.lives}</b><button id="lv+" aria-label="+">+</button>`;
   $("lv-").onclick=()=>{S.lives=Math.max(0,S.lives-1);render()};$("lv+").onclick=()=>{S.lives=Math.min(4,S.lives+1);render()};
   const sg=sug();const l=sg&&sg.l[0];
+  const noneTxt=D.days.length?tr("none"):reset?tr("no_games_reset",{t:when(D.focus.from)}):tr("no_games");
   $("ring").style.setProperty("--p",l?l.p:0);$("ringv").textContent=l?pct(l.p):"–";$("ringl").textContent=tr("ring");
-  $("facts").innerHTML=l?`<b>${esc(tr("f_exp",{v:num(l.mean)}))}</b><span>${esc(tr("f_rng",{a:num(l.p10),b:num(l.p90)}))}</span><span>${esc(tr("f_lock",{t:when(l.lock)}))} · ${esc(tr("f_last",{t:when(l.last)}))}</span><span class="asm">${esc(tr("assume"))}</span>${S.dbt?`<span class="bad">${esc(tr("dbt_note"))}</span>`:""}`:`<span>${esc(tr("none"))}</span>`;
+  $("facts").innerHTML=l?`<b>${esc(tr("f_exp",{v:num(l.mean)}))}</b><span>${esc(tr("f_rng",{a:num(l.p10),b:num(l.p90)}))}</span><span>${esc(tr("f_lock",{t:when(l.lock)}))} · ${esc(tr("f_last",{t:when(l.last)}))}</span><span class="asm">${esc(tr("assume"))}</span>${S.dbt?`<span class="bad">${esc(tr("dbt_note"))}</span>`:""}`:`<span>${esc(noneTxt)}</span>`;
   // pitch: rows by position, attack on top
-  if(!l||!nL()){$("pitchhead").innerHTML="";$("form").innerHTML=`<p style="color:#fff">${esc(tr("none"))}</p>`;return}
+  if(!l||!nL()){$("pitchhead").innerHTML="";$("form").innerHTML=`<p style="color:#fff">${esc(noneTxt)}</p>`;return}
   if(isN()){  // NBA: fünf Karten ohne Positionen, 3 + 2 auf dem Parkett, stärkste zuerst
     const v=x=>em(D.items[x[0]])*(1+(x[5]??D.items[x[0]].b))/(1+D.items[x[0]].b);
     const cs=l.pl.slice().sort((a,b)=>v(b)-v(a)).map(([id,slot,c,cs,ed,b])=>card(id,slot,c,cs,ed,b));

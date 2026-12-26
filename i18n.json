@@ -61,7 +61,9 @@
   "note_suspended": "{player} ist gesperrt ({comp}, bis {until}) – {match}.",
   "note_suspended_open": "{player} ist gesperrt ({comp}) – {match}.",
   "over_cap": "Diese Aufstellung hat {s} Sterne – erlaubt sind jetzt höchstens {c}. Bitte vor der Sperre in Sorare ändern.",
-  "note_over_cap": "Deine gesetzte Aufstellung {lineup} hat {stars} Sterne – erlaubt sind jetzt höchstens {cap}. Bitte vor der Sperre ändern."
+  "note_over_cap": "Deine gesetzte Aufstellung {lineup} hat {stars} Sterne – erlaubt sind jetzt höchstens {cap}. Bitte vor der Sperre ändern.",
+  "no_games_reset": "Für den Neustart ab {t} gibt es noch keine Spiele mit Prognose. Vorschläge erscheinen, sobald Sorare Prognosen für diese Spiele hat (meist wenige Tage vorher).",
+  "no_games": "Im Datenzeitraum gibt es noch keine Spiele mit Prognose."
  },
  "en": {
   "starter_confirmed": "Confirmed in the starting XI.",
@@ -125,6 +127,8 @@
   "note_suspended": "{player} is suspended ({comp}, until {until}) – {match}.",
   "note_suspended_open": "{player} is suspended ({comp}) – {match}.",
   "over_cap": "This lineup has {s} stars – the limit is now {c}. Please change it in Sorare before it locks.",
-  "note_over_cap": "Your set lineup {lineup} has {stars} stars – the limit is now {cap}. Please change it before it locks."
+  "note_over_cap": "Your set lineup {lineup} has {stars} stars – the limit is now {cap}. Please change it before it locks.",
+  "no_games_reset": "For the restart from {t} there are no games with projections yet. Suggestions appear once Sorare has projections for those games (usually a few days ahead).",
+  "no_games": "There are no games with projections in the data window yet."
  }
 }
